@@ -1,0 +1,8 @@
+plugins{id 'java'}
+repositories{ maven{url 'https://dl.google.com/dl/android/maven2/'}; maven{url 'https://repo.maven.apache.org/maven2/'} }
+sourceSets{ main{ java{ srcDirs=['../src','../out/b/gen'] } } }
+dependencies{ compileOnly files('/home/claude/sdk/android-35/android.jar'); testCompileOnly files('/home/claude/sdk/android-35/android.jar'); testImplementation 'junit:junit:4.13.2'; testImplementation fileTree('libs'); testImplementation('org.robolectric:robolectric:4.14.1'){exclude group:'org.conscrypt'; exclude module:'nativeruntime-dist-compat'} }
+tasks.withType(JavaCompile){options.encoding='UTF-8'}
+test{ classpath += files('/home/claude/sdk/android-35/android.jar'); maxHeapSize='3g'; testLogging{showStandardStreams=true; exceptionFormat='full'}
+ systemProperty 'robolectric.conscryptMode','OFF'; systemProperty 'robolectric.graphicsMode','LEGACY'; systemProperty 'robolectric.sqliteMode','LEGACY'; systemProperty 'robolectric.offline','true'; systemProperty 'robolectric.dependency.dir','/home/claude/app/rt/sdkdir'
+ for(k in ['https.proxyHost','https.proxyPort','javax.net.ssl.trustStore','javax.net.ssl.trustStoreType']) if(System.getProperty(k)) systemProperty k,System.getProperty(k) }

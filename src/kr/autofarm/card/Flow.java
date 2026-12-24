@@ -1,0 +1,102 @@
+package kr.autofarm.card;
+
+/** 카드 선택창이 아닌 화면에서 무엇을 누를지 정한다. 골드나 맥주를 쓰는 버튼은 사용자가 고른 경우에만 누른다. */
+final class Flow {
+    static final int REPEAT = 0, DEEP = 1, TRIAL = 2, ECHO = 3, ALTAR = 4, LIFE = 5, ORBIT = 6, FAST = 7, SELL = 8, TIER = 9, KEEP = 10, GRADE = 11, RIFT = 17, ODD = 18, SEAL = 19, BREW = 20; // GRADE부터 여섯 개가 등급별 판매 여부
+    static final int[] DEFAULT = {0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0};
+    static final String[] NAMES = {"한 판이 끝나면", "일반 10층 이후", "깊은 층의 시련", "잔향 교환", "환원의 제단", "생명 공양 제단", "예언 궤도", "빨리감기", "장비가 가득 차면", "팔 장비 티어", "같은 장비 남길 개수", "Normal", "Magic", "Rare", "Epic", "Legendary", "Unique", "균열 압축 장치", "처음 보는 창", "봉인 해제", "특수 물약 공방"};
+    static final String[][] CHOICES = {{"다시 플레이", "멈추기", "3판만 하고 멈추기"}, {"심층 10층까지", "보상 받고 탈출"}, {"강적의 길", "들끓는 길", "균형의 길"}, {"EXP", "골드", "에픽 장비상자", "직접 고르게 멈추기"},
+        {"능력 선납", "빈 병의 약속 (물약 소진)", "생명 선납", "황금 환급 (골드 사용)"}, {"공양하지 않음", "최대 체력 10%", "최대 체력 15%", "최대 체력 25%"}, {"거절", "안전 궤도", "보상 궤도", "위험 궤도"}, {"켜기", "끄기"},
+        {"멈추기", "팔고 계속"}, {"T1", "T1~T2", "T1~T3", "T1~T4", "T1~T5", "T1~T6", "T1~T7", "T1~T8", "T1~T9", "T1~T10"}, {"0개", "1개", "2개", "3개"}, {"-", "팔기"}, {"-", "팔기"}, {"-", "팔기"}, {"-", "팔기"}, {"-", "팔기"}, {"-", "팔기"}, {"그대로 둔다", "압축 시작 (상자 줄고 균열 보상)"}, {"30초 뒤 회색 버튼 누르기", "누르지 않고 기다리기"}, {"도망친다", "봉인 풀기 (위험)"}, {"봉인 추출 (능력치 +15%)", "즉시 충전", "경량 용기", "회복 촉매"}};
+    static final class Act { boolean tap, fast, stop, shot; int x, y; String why = ""; }
+
+    private String last = ""; private int seen, taps, gray; private long at = -100000, fastAt = -100000; int runs; private boolean counted;
+    // 장비 판매: 0 안 함, 1 조건 고르기, 2 고른 장비 팔기, 3 판매 확인, 4 팔았음
+    private int sell, sellRun = -1, tries, lastTap = -1, unsure; private long sellAt;
+    void reset() { last = ""; seen = taps = gray = 0; at = fastAt = -100000; runs = 0; counted = false; sell = tries = unsure = 0; sellRun = lastTap = -1; }
+
+    /** 카드 판단으로 넘겨야 하면 null */
+    Act step(Scene s, Scene.Hit h, int[] o, long now) {
+        String n = h.name; Act a = new Act();
+        if (n.equals(last)) seen++; else { seen = 1; if (!n.isEmpty()) { if (!n.equals("fight") && !n.equals("fast")) taps = 0; gray = 0; } last = n; }
+        if (n.isEmpty()) return null;
+        if (n.equals("fast")) return null;
+        if (n.equals("fight")) {
+            if (o[FAST] == 0 && seen >= 3 && now - fastAt > 3500) { fastAt = now; a.fast = true; a.x = 650; a.y = 420; a.why = "빨리감기"; return a; }
+            return null;
+        }
+        if (!n.equals("win") && !n.equals("again")) counted = false;
+        if (seen < 2) { a.why = "화면 확인 중"; return a; }
+        switch (n) {
+            case "again": go(a, 467, 716, "맥주 소모 없이 다시 플레이"); break; // "보유 맥주 소모 없이" 문구가 보일 때만 온다
+            case "brew": { int c = o[BREW]; go(a, c == 1 || c == 3 ? 238 : 483, c == 1 || c == 2 ? 659 : 1010, CHOICES[BREW][c]); break; }
+            case "flee": if (o[SEAL] == 0) go(a, h.x, h.y, "도망친다"); else go(a, 359, h.y - 96, "봉인 풀기"); break;
+            case "rift": if (o[RIFT] == 0) go(a, 360, 889, "그대로 둔다"); else go(a, 360, 795, "압축 시작"); break;
+            case "full":
+                if (o[SELL] == 0) return stop(a, "장비가 가득 차서 멈춤");
+                if (sellRun == runs) return stop(a, "팔았는데도 장비가 가득 참 · 판매 조건을 넓혀 주세요");
+                sell = 1; tries = 0; lastTap = -1; go(a, 469, 731, "장비 팔러 가기"); break;
+            case "shop":
+                if (sell == 0 || sell == 4) { go(a, 606, 113, "판매처 닫기"); break; }
+                if (sell == 1) { go(a, 229, 799, "일괄 판매 열기"); break; }
+                if (sell == 3 && s.color(420, 799)[1] < 115) { sell = 4; sellRun = runs; a.why = "장비 판매 끝"; a.shot = true; return a; }
+                if (s.color(420, 799)[1] < 115) { if (++unsure < 8) return say(a, "고른 장비 확인 중"); return stop(a, "조건에 맞는 장비가 없어 멈춤 · 판매 조건을 넓혀 주세요"); }
+                go(a, 485, 799, "고른 장비 판매"); if (now - at >= 1700) { sell = 3; sellAt = now; } break;
+            case "bulk": if (o[SELL] == 0 || sell == 0 || sell > 2) { go(a, 606, 113, "일괄 판매 닫기"); break; } return pick(s, a, o, now);
+            case "sellok":
+                if (sell != 3 || now - sellAt > 60000) { go(a, 250, 531, "판매 취소"); break; }
+                go(a, 469, 531, "판매 확인"); break;
+            case "town": sell = 0; go(a, 359, 1022, "지도로 돌아가기"); break;
+            case "cont": go(a, 359, 683, "하던 모험 이어하기"); break;
+            case "camp": go(a, 359, 1234, "모험가로 출발"); break;
+            case "map": if (h.x == 0) return say(a, "6-1이 보이게 지도를 옮겨 주세요"); go(a, h.x, h.y - 45, "6-1 열기"); break;
+            case "prep": if (!s.freeBeer()) return stop(a, "맥주가 무한이 아니라 출정하지 않고 멈춤"); go(a, 250, 1160, "일반 출정"); break;
+            case "trial": { int c = o[TRIAL]; go(a, c == 0 ? 528 : c == 1 ? 190 : 359, 530, CHOICES[TRIAL][c]); break; }
+            case "deep1": if (o[DEEP] == 0) go(a, 228, 870, "심층 도전"); else go(a, 490, 870, "보상 받고 탈출"); break;
+            case "warn": go(a, 233, 691, "심층 진입"); break;
+            case "deepn": go(a, 226, 870, "다음 층 도전"); break;
+            case "x2": go(a, 360, 828, "기본 보상으로 계속"); break;
+            case "last": {
+                if (o[ECHO] == 3) return stop(a, "잔향 교환을 직접 골라 주세요");
+                int y = o[ECHO] == 0 ? 620 : o[ECHO] == 1 ? 566 : 676;
+                if (s.green(492, y)) { gray = 0; if (now - at < 900) return say(a, "교환 확인 중"); a.tap = true; a.x = 529; a.y = y; a.why = "잔향 → " + CHOICES[ECHO][o[ECHO]]; at = now; return a; }
+                if (++gray < 6) return say(a, "교환 확인 중"); go(a, 360, 959, "보상 확정"); break;
+            }
+            case "clear": go(a, 360, 1178, "모두 챙겨 탈출"); break;
+            case "win":
+                if (!counted) { counted = true; runs++; a.shot = true; }
+                if (o[REPEAT] == 1 || o[REPEAT] == 2 && runs >= 3) { Act z = stop(a, runs + "판 완료 · 멈춤"); z.shot = true; return z; }
+                go(a, 190, 1194, "다시 플레이"); break;
+            case "life": { int c = o[LIFE]; go(a, c % 2 == 0 ? 238 : 482, c < 2 ? 660 : 1018, CHOICES[LIFE][c]); break; }
+            case "altar": { int c = o[ALTAR]; go(a, c == 0 || c == 2 ? 482 : 238, c == 0 || c == 3 ? 647 : 1000, CHOICES[ALTAR][c]); break; }
+            case "orbit": { int c = o[ORBIT]; if (c == 0) go(a, 360, 1044, "거절"); else go(a, c == 1 ? 360 : c == 2 ? 480 : 235, c == 1 ? 948 : 600, CHOICES[ORBIT][c]); break; }
+            case "close": go(a, h.x, h.y, "닫기"); break;
+            default: go(a, h.x, h.y, "거절");
+        }
+        // 누른 뒤 화면이 바뀔 시간을 준다. 여러 번 눌러도 그대로면 천천히 다시 시도한다.
+        if (now - at < (taps >= 5 ? 10000 : 1700)) { a.tap = false; a.why += " 확인 중"; return a; }
+        at = now; if (++taps == 5) a.shot = true; return a;
+    }
+    /** 일괄 판매 창의 버튼을 설정과 똑같이 맞춘다. 한 번에 하나씩 누르고, 전부 맞는 것을 확인한 뒤에만 고른다. */
+    private Act pick(Scene s, Act a, int[] o, long now) {
+        if (now - at < 1000) return say(a, "판매 조건 맞추는 중");
+        int bad = -1, x = 0, y = 0; boolean blur = false;
+        for (int i = 0; i < 20 && bad < 0; i++) {
+            int r = i < 4 ? i : i < 10 ? i - 4 : i - 10; boolean want = i < 3 || i >= 4 && i < 10 && o[GRADE + r] == 1 || i >= 10 && r <= o[TIER]; // 네 번째 칸(별 표시 장비)은 팔지 않는다
+            int bx = i < 4 ? 192 : i < 10 ? 372 : 539, by = 302 + (int) Math.round(42.65 * r), p = s.pressed(bx, by, i < 4 ? 63 : i < 10 ? 81 : 52);
+            if (p < 0) blur = true; else if (p != (want ? 1 : 0)) { bad = i; x = bx; y = by; }
+        }
+        if (bad < 0) { int k = s.keep(); if (k < 0) blur = true; else if (k != o[KEEP]) { bad = 20; x = k > o[KEEP] ? 148 : 235; y = 535; } }
+        if (blur) return ++unsure < 20 ? say(a, "판매 조건 확인 중") : stop(a, "판매 조건 창을 읽지 못해 멈춤");
+        boolean any = false; for (int i = 0; i < 6; i++) any |= o[GRADE + i] == 1; if (!any) return stop(a, "팔 등급을 고르지 않아 멈춤");
+        unsure = 0; at = now;
+        if (bad >= 0) {
+            tries = bad == lastTap ? tries + 1 : 1; lastTap = bad; if (tries > (bad == 20 ? 30 : 4)) return stop(a, "판매 조건을 맞추지 못해 멈춤");
+            a.tap = true; a.x = x; a.y = y; a.why = "판매 조건 맞추는 중"; return a;
+        }
+        a.tap = a.shot = true; a.x = 359; a.y = 811; a.why = "조건에 맞는 장비 고르기"; sell = 2; return a;
+    }
+    private static void go(Act a, int x, int y, String why) { a.tap = true; a.x = x; a.y = y; a.why = why; }
+    private static Act say(Act a, String w) { a.why = w; return a; }
+    private static Act stop(Act a, String w) { a.stop = true; a.why = w; return a; }
+}

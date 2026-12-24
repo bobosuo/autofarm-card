@@ -1,0 +1,25 @@
+package kr.autofarm.card;
+import java.nio.file.*; import java.util.*;
+/** 장비 판매 흐름 시험: 실제 화면 사진을 게임처럼 바꿔 주며 누른 자리를 확인한다. */
+public class G {
+  static final String M="/home/claude/shots/m/"; static Map<String,int[]> im=new HashMap<>();
+  static int[] img(String k) throws Exception { int[] c=im.get(k); if(c==null){ String f=null; for(java.io.File x:new java.io.File(M).listFiles()) if(x.getName().contains("blob-"+k)) f=x.getPath(); c=F.img(f); im.put(k,c);} return c.clone(); }
+  static final String FULL="1798123907756",SHOP="1798124425845",SEL="1798124571481",OK="1798124589052",SOLD="1798124604759",TOWN="1798124626094",MAP="1798108573962";
+  static void sw(int[] p,int x,int y,int w){ // 버튼 켜짐과 꺼짐을 바꾼다: 좌우로 뒤집기
+    for(int j=y-14;j<=y+14;j++){ for(int a=x-w-6,b=x+w+6;a<b;a++,b--){ int t=p[j*720+a]; p[j*720+a]=p[j*720+b]; p[j*720+b]=t; } } }
+  public static void main(String[] z) throws Exception { Scene s=new Scene(Files.readAllBytes(Paths.get("assets/scenes.bin"))); int bad=0; Random r=new Random(5);
+    for(int n=0;n<40;n++){ Flow f=new Flow(); int[] o=Flow.DEFAULT.clone(); o[Flow.SELL]=1; if(n>0){ o[Flow.TIER]=r.nextInt(10); o[Flow.KEEP]=r.nextInt(4); for(int i=0;i<6;i++)o[Flow.GRADE+i]=r.nextInt(2); o[Flow.GRADE+r.nextInt(6)]=1; }
+      boolean[] on={true,true,true,false,true,true,true,false,false,false,true,true,true,true,true,true,false,false,false,false}; if(n>1)for(int i=0;i<20;i++)on[i]=r.nextBoolean(); int keep=n>1?r.nextInt(4):3; String st="full"; StringBuilder log=new StringBuilder(); boolean confirmed=false; long t=0; String end="시간 초과"; int still=n%5==4?1:0;
+      for(int i=0;i<400;i++,t+=380){ int[] p;
+        if(st.equals("bulk")){ p=img(keep==0?"1798124513864":keep==1?"1798124505884":keep==2?"1798124497543":"1798124443603"); for(int k=0;k<20;k++){ boolean base=k<3||k>=4&&k<7||k>=10&&k<16; if(on[k]!=base) sw(p,k<4?192:k<10?372:539,302+(int)Math.round(42.65*(k<4?k:k<10?k-4:k-10)),k<4?63:k<10?81:52); } }
+        else p=img(st.equals("full")?FULL:st.equals("shop")?SHOP:st.equals("sel")?SEL:st.equals("ok")?OK:st.equals("sold")?SOLD:TOWN);
+        s.set(p,720,1280); Scene.Hit h=s.read(); Flow.Act a=f.step(s,h,o,t); if(a==null)continue; if(a.stop){end="멈춤: "+a.why;break;} if(!a.tap)continue;
+        String was=st; int x=a.x,y=a.y;
+        if(st.equals("full")){ if(x==469)st="shop"; } else if(st.equals("shop")){ if(x==229)st="bulk"; else if(x==606)st="town"; }
+        else if(st.equals("bulk")){ int hit=-1; for(int k=0;k<20;k++) if(Math.abs(x-(k<4?192:k<10?372:539))<5&&Math.abs(y-(302+42.65*(k<4?k:k<10?k-4:k-10)))<5)hit=k; if(hit>=0)on[hit]^=true; else if(y==535)keep+=x<190?-1:1; else if(y==811){ st="sel"; boolean g=keep==o[Flow.KEEP]; for(int k=0;k<20;k++){ boolean w=k<3||k>=4&&k<10&&o[Flow.GRADE+k-4]==1||k>=10&&k-10<=o[Flow.TIER]; g&=w==on[k]; } if(!g){log.append(" 조건 틀림!");bad++;} } }
+        else if(st.equals("sel")){ if(x==485)st="ok"; } else if(st.equals("ok")){ if(x==469&&y==531){st="sold";confirmed=true;} else st="sel"; } else if(st.equals("sold")){ if(x==606)st="town"; } else if(st.equals("town")){ if(x==359&&y==1022){ if(still==1){st="full";still=2;continue;} end="지도로"; break; } }
+        if(n<1) log.append("\n   ").append(was).append(" @").append(x).append(",").append(y).append(" ").append(a.why); }
+      boolean good=confirmed&&(n%5==4?end.startsWith("멈춤: 팔았는데도"):end.equals("지도로")); if(!good)bad++; if(n<1||!good)System.out.println(n+" "+end+" 확인="+confirmed+log); }
+    // 판매를 꺼 두면 가득 찼을 때 멈춘다
+    Flow f=new Flow(); s.set(img(FULL),720,1280); Flow.Act a=null; for(int i=0;i<3;i++)a=f.step(s,s.read(),Flow.DEFAULT.clone(),i*400); System.out.println("판매 꺼짐: "+a.stop+" "+a.why); if(!a.stop)bad++;
+    System.out.println("판매 흐름 40번 중 문제 "+bad); } }
