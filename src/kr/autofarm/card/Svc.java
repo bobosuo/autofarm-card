@@ -207,7 +207,7 @@ public class Svc extends AccessibilityService {
                         if (w.stop) { halt(w.why); return; }
                         if (!w.why.isEmpty()) say(w.why + (flow.runs > 0 ? " · " + flow.runs + "판" : ""));
                         int x = w.x * f.w / 720, y = w.y * f.h / 1280;
-                        if (w.fast) fast(x, y); else if (w.tap) tap(x, y, f.w, f.h);
+                        if (w.fast) fast(x, y); else if (w.drag) drag(x, y, w.y2 * f.h / 1280); else if (w.tap) tap(x, y, f.w, f.h);
                         return;
                     }
                 } else if (!sizeSaid) { sizeSaid = true; Store.log(this, "9:16 화면이 아니라 카드만 고름 " + f.w + "x" + f.h); }
@@ -257,6 +257,10 @@ public class Svc extends AccessibilityService {
             @Override public void onCompleted(GestureDescription d) { lost = 0; }
             @Override public void onCancelled(GestureDescription d) { Store.log(Svc.this, what + " 취소됨"); }
         };
+    }
+    /** 지도를 위아래로 천천히 민다. */
+    private void drag(int x, int y, int to) {
+        if (!Store.touch) return; ui.post(() -> { Path p = new Path(); p.moveTo(x, y); p.lineTo(x, to); if (!dispatchGesture(new GestureDescription.Builder().addStroke(new GestureDescription.StrokeDescription(p, 0, 700)).build(), done("지도 밀기"), null)) Store.log(this, "지도 밀기 전송 실패"); });
     }
     /** 빨리감기: 화면 오른쪽을 빠르게 세 번 누른다. */
     private void fast(int x, int y) {

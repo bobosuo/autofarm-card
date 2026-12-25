@@ -8,9 +8,9 @@ final class Flow {
     static final String[][] CHOICES = {{"다시 플레이", "멈추기", "3판만 하고 멈추기"}, {"심층 10층까지", "보상 받고 탈출"}, {"강적의 길", "들끓는 길", "균형의 길"}, {"EXP", "골드", "에픽 장비상자", "직접 고르게 멈추기"},
         {"능력 선납", "빈 병의 약속 (물약 소진)", "생명 선납", "황금 환급 (골드 사용)"}, {"공양하지 않음", "최대 체력 10%", "최대 체력 15%", "최대 체력 25%"}, {"거절", "안전 궤도", "보상 궤도", "위험 궤도"}, {"켜기", "끄기"},
         {"멈추기", "팔고 계속"}, {"T1", "T1~T2", "T1~T3", "T1~T4", "T1~T5", "T1~T6", "T1~T7", "T1~T8", "T1~T9", "T1~T10"}, {"0개", "1개", "2개", "3개"}, {"-", "팔기"}, {"-", "팔기"}, {"-", "팔기"}, {"-", "팔기"}, {"-", "팔기"}, {"-", "팔기"}, {"그대로 둔다", "압축 시작 (상자 줄고 균열 보상)"}, {"30초 뒤 회색 버튼 누르기", "누르지 않고 기다리기"}, {"도망친다", "봉인 풀기 (위험)"}, {"봉인 추출 (능력치 +15%)", "즉시 충전", "경량 용기", "회복 촉매"}};
-    static final class Act { boolean tap, fast, stop, shot; int x, y; String why = ""; }
+    static final class Act { boolean tap, fast, stop, shot, drag; int x, y, y2; String why = ""; }
 
-    private String last = ""; private int seen, taps, gray; private long at = -100000, fastAt = -100000; int runs; private boolean counted;
+    private String last = ""; private int seen, taps, gray; private int drags; private long at = -100000, fastAt = -100000; int runs; private boolean counted;
     // 장비 판매: 0 안 함, 1 조건 고르기, 2 고른 장비 팔기, 3 판매 확인, 4 팔았음
     private int sell, sellRun = -1, tries, lastTap = -1, unsure; private long sellAt;
     void reset() { last = ""; seen = taps = gray = 0; at = fastAt = -100000; runs = 0; counted = false; sell = tries = unsure = 0; sellRun = lastTap = -1; }
@@ -19,7 +19,7 @@ final class Flow {
     Act step(Scene s, Scene.Hit h, int[] o, long now) {
         String n = h.name; Act a = new Act();
         if (n.equals(last)) seen++; else { seen = 1; if (!n.isEmpty()) { if (!n.equals("fight") && !n.equals("fast")) taps = 0; gray = 0; } last = n; }
-        if (n.isEmpty()) return null;
+        if (n.isEmpty()) return null; if (!n.equals("map")) drags = 0;
         if (n.equals("fast")) return null;
         if (n.equals("fight")) {
             if (o[FAST] == 0 && seen >= 3 && now - fastAt > 3500) { fastAt = now; a.fast = true; a.x = 650; a.y = 420; a.why = "빨리감기"; return a; }
@@ -49,7 +49,11 @@ final class Flow {
             case "town": sell = 0; go(a, 359, 1022, "지도로 돌아가기"); break;
             case "cont": go(a, 359, 683, "하던 모험 이어하기"); break;
             case "camp": go(a, 359, 1234, "모험가로 출발"); break;
-            case "map": if (h.x == 0) return say(a, "6-1이 보이게 지도를 옮겨 주세요"); go(a, h.x, h.y - 45, "6-1 열기"); break;
+            case "map":
+                if (h.x == 0) { // 6-1이 안 보이면 지도를 천천히 민다. 6지역이 맨 위쪽이라 먼저 아래로 조금 찾고, 없으면 위로 올라간다.
+                    if (seen < 3 || now - at < 2600) return say(a, "6-1 찾는 중"); if (drags >= 20) return say(a, "6-1이 보이게 지도를 옮겨 주세요");
+                    a.drag = true; a.x = 250; a.y = drags < 4 ? 700 : 430; a.y2 = drags < 4 ? 500 : 700; drags++; at = now; return say(a, "6-1 찾는 중"); }
+                drags = 0; go(a, h.x, h.y - 45, "6-1 열기"); break;
             case "prep": if (!s.freeBeer()) return stop(a, "맥주가 무한이 아니라 출정하지 않고 멈춤"); go(a, 250, 1160, "일반 출정"); break;
             case "trial": { int c = o[TRIAL]; go(a, c == 0 ? 528 : c == 1 ? 190 : 359, 530, CHOICES[TRIAL][c]); break; }
             case "deep1": if (o[DEEP] == 0) go(a, 228, 870, "심층 도전"); else go(a, 490, 870, "보상 받고 탈출"); break;
