@@ -1,7 +1,7 @@
 {
- "code": 24,
- "name": "0.8.5",
- "file": "AutoFarmCard_v0.8.5.apk",
- "sha256": "7f05e89155103fe8b05b364b46469d29600a6fc8bd3aec1e435075f1da55b1ba",
- "notes": "버튼이 두 개뿐인 승리 화면에서 멈추던 문제 수정"
+ "code": 25,
+ "name": "0.9.0",
+ "file": "AutoFarmCard_v0.9.0.apk",
+ "sha256": "78462401bfe190e4ca470a8445afbaccbdf1d889fd5b13ac36a89d6d91844637",
+ "notes": "업데이트 뒤 접근성 연결이 끊기던 문제를 앱이 스스로 막고 되살림"
 }

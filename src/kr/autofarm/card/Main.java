@@ -24,7 +24,7 @@ public class Main extends Activity {
         head.addView(text("오토팜 카드", 22, INK, true));
         state = text("", 14, DIM, false); state.setPadding(0, px(2), 0, 0); head.addView(state);
         acc = button(v -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))); head.addView(acc);
-        go = button(v -> { Svc s = Svc.live; if (s == null) return; boolean on = Svc.running; s.toggle(); if (!on && Svc.running) { Intent i = getPackageManager().getLaunchIntentForPackage(Svc.GAME); if (i != null) startActivity(i); } sync(); }); go.setMinHeight(px(56)); go.setTextSize(16); head.addView(go);
+        go = button(v -> { Core s = Core.live; if (s == null) return; boolean on = Core.running; s.toggle(); if (!on && Core.running) { Intent i = getPackageManager().getLaunchIntentForPackage(Core.GAME); if (i != null) startActivity(i); } sync(); }); go.setMinHeight(px(56)); go.setTextSize(16); head.addView(go);
         ob[Flow.STAGE] = button(v -> stage()); head.addView(ob[Flow.STAGE]);
 
         LinearLayout f = fold(head, 0); // 리롤과 밴
@@ -54,7 +54,7 @@ public class Main extends Activity {
         col = button(v -> { Store.collect = !Store.collect; Store.save(this); sync(); }); f.addView(col);
         probe = new LinearLayout(this); EditText pe = new EditText(this); pe.setHint("시험 터치 x,y"); pe.setHintTextColor(DIM); pe.setTextColor(INK); pe.setTextSize(14); pe.setSingleLine(true); probe.addView(pe, new LinearLayout.LayoutParams(0, -2, 1));
         TextView pb = button(v -> { String s = pe.getText().toString(); ClipData cd = s.isEmpty() ? getSystemService(android.content.ClipboardManager.class).getPrimaryClip() : null; // 비워 두면 복사해 둔 좌표를 쓴다
-            if (cd != null && cd.getItemCount() > 0) s = String.valueOf(cd.getItemAt(0).getText()); if (Svc.live != null) Svc.live.probe(s); }); pb.setText("한 번 누르기"); probe.addView(pb, new LinearLayout.LayoutParams(0, -2, 1)); f.addView(probe);
+            if (cd != null && cd.getItemCount() > 0) s = String.valueOf(cd.getItemAt(0).getText()); if (Core.live != null) Core.live.probe(s); }); pb.setText("한 번 누르기"); probe.addView(pb, new LinearLayout.LayoutParams(0, -2, 1)); f.addView(probe);
         logs = text("", 11, DIM, false); logs.setPadding(0, px(6), 0, 0); f.addView(logs);
 
         head.addView(title("내 덱")); LinearLayout r = new LinearLayout(this);
@@ -102,7 +102,7 @@ public class Main extends Activity {
     /** 스테이지를 지역별로 늘어놓고 하나를 고른다. */
     private void stage() {
         LinearLayout l = col(), r = null; l.setPadding(px(14), px(8), px(14), px(8)); AlertDialog[] d = new AlertDialog[1]; char zone = 0;
-        l.addView(text(Svc.running ? "지금 판이 끝나면 고른 곳으로 옮겨요." : "시작하면 지도에서 찾아가요.", 13, 0xFFB9C7D0, false));
+        l.addView(text(Core.running ? "지금 판이 끝나면 고른 곳으로 옮겨요." : "시작하면 지도에서 찾아가요.", 13, 0xFFB9C7D0, false));
         for (int i = 0; i < Stages.NAMES.length; i++) { int k = i; String n = Stages.NAMES[i]; if (n.charAt(0) != zone || r.getChildCount() == 4) { zone = n.charAt(0); r = new LinearLayout(this); l.addView(r); }
             TextView b = button(v -> { Store.opt[Flow.STAGE] = k; Store.save(this); sync(); d[0].dismiss(); }); set(b, n, k == Store.opt[Flow.STAGE]);
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1); p.setMargins(px(3), px(6), px(3), 0); r.addView(b, p); if (i + 1 == Stages.NAMES.length || Stages.NAMES[i + 1].charAt(0) != zone) while (r.getChildCount() < 4) r.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1)); }
@@ -135,13 +135,13 @@ public class Main extends Activity {
     private final Runnable tick = new Runnable() { public void run() { sync(); h.removeCallbacks(this); h.postDelayed(this, 1500); } };
 
     private void sync() {
-        boolean a = Svc.live != null, cut = Svc.broken(), c = Cap.on(), need = Build.VERSION.SDK_INT < 30;
+        boolean a = Core.live != null, cut = Core.broken(), c = Cap.on(), need = Build.VERSION.SDK_INT < 30;
         acc.setVisibility(a && !cut ? View.GONE : View.VISIBLE); set(acc, cut ? "접근성 열기 · ‘오토팜 카드’를 껐다 켜기" : "접근성 켜기 (목록에서 ‘오토팜 카드’)", false); acc.setTextColor(0xFFFFC46B);
         set(cap, c ? "화면 공유: 켜짐 (누르면 끄기)" : need ? "화면 공유 시작 (필수)" : "화면 공유 시작 (선택 · 화면을 더 빨리 읽음)", c);
-        state.setText(!a ? "접근성을 켜면 게임 위에 시작 버튼이 떠요." : cut ? "안드로이드와 연결이 끊겼어요. 접근성을 껐다 켜면 다시 돼요." : need && !c ? "앱 관리에서 화면 공유를 시작한 뒤 게임에서 시작을 누르세요." : Svc.running ? Svc.status : Svc.status.equals("멈춤") ? "준비됐어요." : "멈춤 · " + Svc.status); state.setTextColor(cut || !a ? 0xFFFFC46B : DIM);
+        state.setText(!a ? "접근성을 켜면 게임 위에 시작 버튼이 떠요." : cut ? "안드로이드와 연결이 끊겼어요. 접근성을 껐다 켜면 다시 돼요." : need && !c ? "앱 관리에서 화면 공유를 시작한 뒤 게임에서 시작을 누르세요." : Core.running ? Core.status : Core.status.equals("멈춤") ? "준비됐어요." : "멈춤 · " + Core.status); state.setTextColor(cut || !a ? 0xFFFFC46B : DIM);
         for (int i = 0; i < 3; i++) set(bb[i], Store.DECKS[i] + " (" + Store.decks.get(i).size() + "장)", !Store.shuffle && i == Store.cur);
         set(mix, Store.shuffle ? "판마다 임의 덱: 켜짐 (지금 " + Store.deck().size() + "장)" : "판마다 임의 덱: 꺼짐", Store.shuffle);
-        probe.setVisibility(Store.collect ? View.VISIBLE : View.GONE); go.setVisibility(a && !cut ? View.VISIBLE : View.GONE); set(go, Svc.running ? "정지" : "시작하고 게임 열기", Svc.running);
+        probe.setVisibility(Store.collect ? View.VISIBLE : View.GONE); go.setVisibility(a && !cut ? View.VISIBLE : View.GONE); set(go, Core.running ? "정지" : "시작하고 게임 열기", Core.running);
         for (int i = 0; i < 6; i++) set(gb[i], gb[i].getText().toString(), i - 1 == gf);
         set(auto, Store.auto ? "자동 진행: 켜짐" : "자동 진행: 꺼짐 (카드만 고름)", Store.auto);
         for (int i = 0; i < ob.length; i++) { ob[i].setVisibility(Store.auto ? View.VISIBLE : View.GONE); set(ob[i], i >= Flow.GRADE && i < Flow.RIFT ? Flow.NAMES[i] + (Store.opt[i] == 1 ? " 팔기" : "") : Flow.NAMES[i] + ": " + Flow.CHOICES[i][Store.opt[i]], i >= Flow.GRADE && i < Flow.RIFT && Store.opt[i] == 1 || i == Flow.SELL && Store.opt[i] == 1); }

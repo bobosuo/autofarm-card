@@ -51,7 +51,7 @@ public class Cap extends Service {
         }
     }
     private Image held;
-    synchronized Svc.Frame frame() {
+    synchronized Core.Frame frame() {
         if (held == null) return null;
         Image.Plane p = held.getPlanes()[0]; ByteBuffer b = p.getBuffer().duplicate(); int rs = p.getRowStride();
         if (row == null || row.length < W * 4) row = new byte[W * 4];
@@ -60,7 +60,7 @@ public class Cap extends Service {
             b.position(y * rs); b.get(row, 0, W * 4);
             for (int x = 0, k = 0; x < W; x++, k += 4) px[o++] = 0xff000000 | (row[k] & 255) << 16 | (row[k + 1] & 255) << 8 | row[k + 2] & 255;
         }
-        return new Svc.Frame(px, W, H);
+        return new Core.Frame(px, W, H);
     }
     private void release() {
         if (vd != null) vd.release(); vd = null;
