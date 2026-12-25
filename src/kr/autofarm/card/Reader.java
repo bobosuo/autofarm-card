@@ -21,6 +21,7 @@ public final class Reader {
     }
     public static final class Result {
         public Slot[] slots = new Slot[0];
+        public boolean lone;      // 가운데에 카드가 한 장만 떠 있는 화면
         public double unit;       // 게임 화면 1단위의 픽셀 수
         public int roll; public boolean free; public int freeX, freeY; public float freeScore; // "다시뽑기 (무료 …)" 버튼
         public int strong() { int n = 0; for (Slot s : slots) if (s.strong()) n++; return n; }
@@ -108,6 +109,7 @@ public final class Reader {
         } else weak++;
         for (Slot s : best.slots) s.icon = icon(px, W, H, s, best.unit);
         if (freeT != null && best.strong() >= 2) free(px, W, H, best);
+        best.lone = best.slots.length == 3 && best.slots[0].grade < 0 && best.slots[2].grade < 0 && !best.slots[0].strong() && !best.slots[2].strong() && lone(px, W, H);
         return best;
     }
     static double[] units(int W, int H) {
@@ -266,6 +268,28 @@ public final class Reader {
             }
         }
         return g[0] == g[1] ? g[0] : one ? sure : -1;
+    }
+
+    /** 가운데 카드의 네 테두리가 모두 같은 등급 색인지 본다. 이름을 못 읽어도, 배경이 움직여도 알 수 있다. 9:16 화면 기준. */
+    static boolean lone(int[] px, int W, int H) {
+        if (Math.abs(H * 9 - W * 16) >= W / 10) return false;
+        for (int t = 1; t < 5; t++) { // 회색(일반)은 버튼과 헷갈려서 뺀다
+            int ok = 0;
+            for (int side = 0; side < 4; side++) {
+                double top = 0; for (int d = -8; d <= 8; d += 2) {
+                    int n = 0, m = 0;
+                    for (int k = -70; k <= 70; k += 4) {
+                        int x = side < 2 ? (side == 0 ? 275 : 447) + d : 361 + k, y = side < 2 ? 560 + k : (side == 2 ? 474 : 646) + d;
+                        int c = px[Math.min(H - 1, y * H / 1280) * W + Math.min(W - 1, x * W / 720)]; n++;
+                        if (Math.abs((c >> 16 & 255) - TINT[t][0]) + Math.abs((c >> 8 & 255) - TINT[t][1]) + Math.abs((c & 255) - TINT[t][2]) < 75) m++;
+                    }
+                    top = Math.max(top, m / (double) n);
+                }
+                if (top >= (side == 3 ? .5 : .75)) ok++; // 아래쪽은 그림 표시가 테두리를 가린다
+            }
+            if (ok == 4) return true;
+        }
+        return false;
     }
 
     private static boolean mark(int c) { int r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255; return r < 95 && g > 165 && b > 150 && g >= b - 12 || r > 185 && g > 70 && g < 125 && b < 80; }

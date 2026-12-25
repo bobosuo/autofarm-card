@@ -1,7 +1,7 @@
 {
- "code": 26,
- "name": "0.9.1",
- "file": "AutoFarmCard_v0.9.1.apk",
- "sha256": "7f061f40a486d3710791445a2244b2f93fdadc87a22c2e30bebd5b211d4a59b2",
- "notes": "물약 실험실 창에서 고르기 추가 (처음 설정: 큰 병)"
+ "code": 27,
+ "name": "0.9.2",
+ "file": "AutoFarmCard_v0.9.2.apk",
+ "sha256": "4563044470292a9770fc0fdc588d81673512051a508ab2c832bc3c3d0cfd5989",
+ "notes": "카드가 한 장만 나오는 키스톤 강화 화면에서 멈추던 문제 수정"
 }

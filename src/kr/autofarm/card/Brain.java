@@ -19,6 +19,7 @@ public final class Brain {
     public int freeLimit, goldLimit, goldUsed; // 선택창마다 무료 리롤 수, 한 판 골드 리롤 수
     public static final int BANS = 3, KEYBANS = 1; // 게임의 한 판 밴 횟수
     public boolean banOn; public int banUsed, keyBanUsed; private long banAt = -1; private int banId, banMiss; private boolean banKey;
+    private int alone; private long aloneAt = -1;
     private int freeUsed, freeMiss, goldHere; private final Set<Integer> before = new HashSet<>();
 
     public void reset() { prev = new int[0]; run = lit = new int[0]; closed(); picks = goldUsed = banUsed = keyBanUsed = 0; backoff = -1; }
@@ -47,6 +48,13 @@ public final class Brain {
             if (tapId != 0) confirm(tapId);
             closed();
         }
+        // 카드가 한 장뿐이면(키스톤 강화 따위) 이름을 몰라도 고를 것이 그것뿐이다.
+        boolean only = r.lone && n == 3 && tapId == 0 && banId == 0; for (Reader.Slot q : ok) only &= q == s[1];
+        if (only) {
+            if (++alone < 4 || now < aloneAt) { a.why = "카드 한 장 확인 중"; return a; }
+            if (aloneAt < 0) picks++; aloneAt = now + 2500; a.type = Act.TAP; a.id = s[1].fair() ? s[1].id : 0; a.x = 360; a.y = s[1].y + (int) (12 * r.unit); a.why = "카드가 한 장뿐"; a.fresh = true; return a;
+        }
+        alone = 0; if (aloneAt >= 0 && now > aloneAt + 3000) aloneAt = -1;
         if (ok.isEmpty()) {
             if (framed >= 2 || n == 3 && colored == 3) { // 밴을 다 쓰면 밴 표시가 없다
                 if (since < 0) since = now; lastSeen = now; a.why = "카드 이름 확인 중";
