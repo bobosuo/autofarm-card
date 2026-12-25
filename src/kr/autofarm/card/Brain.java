@@ -4,9 +4,9 @@ import java.util.*;
 
 /** 판독 결과를 받아 무엇을 누를지 정한다. 층이나 화면 문구에 의존하지 않고, 안드로이드 의존성도 없다. */
 public final class Brain {
-    public interface Scorer { float of(int id, boolean plus); default boolean want(int id) { return true; } default boolean near(int id) { return true; } }
+    public interface Scorer { float of(int id, boolean plus); default boolean want(int id) { return true; } default boolean near(int id) { return true; } default int ban(int[] ids) { return 0; } }
     public static final class Act {
-        public static final int NONE = 0, TAP = 1, STUCK = 2, REROLL = 3;
+        public static final int NONE = 0, TAP = 1, STUCK = 2, REROLL = 3, BAN = 4;
         public int type = NONE, id, x, y; public String why = ""; public boolean fresh; // fresh: 새 선택창을 처음 확정함
     }
     static final long COOL = 1000, UNREAD_WAIT = 2500, BLIND_WAIT = 6000, LOST = 3500;
@@ -17,11 +17,13 @@ public final class Brain {
     private int tapId, tapN, strikes; private boolean icons, announced;
     public int picks; // 확인된 선택 수
     public int freeLimit, goldLimit, goldUsed; // 선택창마다 무료 리롤 수, 한 판 골드 리롤 수
+    public static final int BANS = 3, KEYBANS = 1; // 게임의 한 판 밴 횟수
+    public boolean banOn; public int banUsed, keyBanUsed; private int banId, banMiss; private boolean banKey;
     private int freeUsed, freeMiss, goldHere; private final Set<Integer> before = new HashSet<>();
 
-    public void reset() { prev = new int[0]; run = lit = new int[0]; closed(); picks = goldUsed = 0; backoff = -1; }
+    public void reset() { prev = new int[0]; run = lit = new int[0]; closed(); picks = goldUsed = banUsed = keyBanUsed = 0; backoff = -1; }
     private void session() {
-        done.clear(); known.clear(); counted.clear(); since = stepAt = lastSeen = tapAt = exhausted = -1; tapId = tapN = strikes = 0; icons = announced = false;
+        done.clear(); known.clear(); counted.clear(); since = stepAt = lastSeen = tapAt = exhausted = -1; tapId = tapN = strikes = banId = banMiss = 0; icons = announced = false;
     }
     private void closed() { session(); freeUsed = freeMiss = goldHere = 0; before.clear(); }
     private void confirm(int id) { freeUsed = freeMiss = goldHere = 0; before.clear(); done.add(id); if (counted.add(id)) picks++; }
@@ -74,6 +76,15 @@ public final class Brain {
             if (stay) done.add(tapId); else confirm(tapId);
             tapId = 0; tapN = 0; stepAt = now;
         }
+        if (banId != 0) { // 밴을 눌렀다. 그 카드가 표시까지 그대로 남아 있으면 먹지 않은 것이다.
+            Reader.Slot t = null; for (Reader.Slot q : ok) if (q.id == banId) t = q;
+            if (t == null && unread > 0 && now - tapAt < 5000) { a.why = "밴 확인 중"; return a; }
+            if (t != null && t.icon) {
+                if (++banMiss < 2) return ban(a, t, now);
+                if (banKey) keyBanUsed = KEYBANS; else banUsed = BANS; // 두 번 눌러도 안 되면 이 판에서는 더 쓰지 않는다.
+            } else if (t != null && anyIcon) confirm(banId); // 밴이 아니라 선택이 됐다.
+            banId = 0; stepAt = now;
+        }
         if (now < backoff) { a.why = "잠시 대기"; return a; }
 
         List<Reader.Slot> can = new ArrayList<>();
@@ -120,12 +131,14 @@ public final class Brain {
         }
         // 첫 선택 전에만 리롤할 수 있고, 하면 되돌릴 수 없다. 덱 카드나 같은 효과가 이미 나왔으면 리롤하지 않는다.
         // 무료: 원하는 카드가 없으면 항상. 키스톤 0g과 골드: 주효과가 같은 카드조차 없을 때만. 골드는 한 판 횟수도 제한한다.
+        // 밴하면 그 창에서는 리롤과 다른 밴이 막힌다. 그래서 무료 리롤을 다 쓴 다음 밴하고, 밴이 없을 때만 골드를 쓴다.
         if (n == 3 && ok.size() == 3 && framed == 3 && done.isEmpty() && r.roll > 0) {
             boolean want = false, near = false; for (Reader.Slot q : ok) { want |= sc.want(q.id); near |= sc.near(q.id); }
             boolean same = before.size() == 3; for (Reader.Slot q : ok) same &= before.contains(q.id);
             if (same && ++freeMiss >= 2) want = true; // 눌러도 그대로면 더 시도하지 않는다.
             boolean key = b.grade == 4, go = !want && (r.roll == 1 ? !key && freeUsed < freeLimit
                 : r.roll == 2 ? !key && !near && goldUsed < goldLimit && goldHere < 2 : key && !near && freeLimit > 0 && freeUsed < 2);
+            int x = r.roll == 2 && go ? banPick(can, unread, sc) : 0; if (x != 0) return ban(a, slot(can, x), now);
             if (go) {
                 before.clear(); for (Reader.Slot q : ok) before.add(q.id);
                 if (!same) { if (r.roll == 2) { goldUsed++; goldHere++; } else freeUsed++; }
@@ -133,8 +146,21 @@ public final class Brain {
                 session(); tapAt = now; since = now; lastSeen = now; return a;
             }
         }
+        int x = banPick(can, unread, sc); if (x != 0) return ban(a, slot(can, x), now);
         a.fresh = !announced; announced = true;
         return tap(a, b, r.unit, now, "점수 " + Math.round(bv * 10) / 10f);
+    }
+    /** 고를 수 있는 카드가 모두 덱과 멀 때만 밴할 카드를 정한다. 없으면 0. */
+    private int banPick(List<Reader.Slot> can, int unread, Scorer sc) {
+        if (!banOn || unread > 0 || can.isEmpty()) return 0; boolean key = can.get(0).grade == 4; if (key ? keyBanUsed >= KEYBANS : banUsed >= BANS) return 0;
+        int[] ids = new int[can.size()]; for (int i = 0; i < ids.length; i++) { Reader.Slot q = can.get(i); if (!q.icon || q.grade < 0 || (q.grade == 4) != key || sc.near(q.id)) return 0; ids[i] = q.id; }
+        return sc.ban(ids);
+    }
+    private static Reader.Slot slot(List<Reader.Slot> l, int id) { for (Reader.Slot q : l) if (q.id == id) return q; return null; }
+    private Act ban(Act a, Reader.Slot q, long now) {
+        if (banId == 0) { banKey = q.grade == 4; if (banKey) keyBanUsed++; else banUsed++; }
+        a.type = Act.BAN; a.id = banId = q.id; a.x = q.ix; a.y = q.iy; a.fresh = banMiss == 0; a.why = banKey ? "키스톤 밴 " + keyBanUsed + "/" + KEYBANS : "밴 " + banUsed + "/" + BANS;
+        known.remove(q.id); tapId = tapN = 0; tapAt = now; exhausted = -1; icons = announced = false; return a;
     }
     private static int level(List<Reader.Slot> ok) { int y = 0; for (Reader.Slot q : ok) y += q.y; return y / ok.size(); }
     private Act tap(Act a, Reader.Slot q, double u, long now, String why) {

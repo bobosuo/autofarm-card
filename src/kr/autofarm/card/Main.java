@@ -15,7 +15,7 @@ import java.util.*;
 public class Main extends Activity {
     static final int BG = 0xFF0C151C, PANEL = 0xFF15232D, INK = 0xFFE6EEF2, DIM = 0xFF93A7B3, KEY = 0xFF5CE6CC;
     static final int[] GC = {0xFFB4B9C4, 0xFF6DB0DC, 0xFFC08BE6, 0xFFFBB737, 0xFF84F2EC};
-    private float d; private TextView acc, cap, state, logs; private final TextView[] bb = new TextView[3]; private TextView go, mix, gold, up; private LinearLayout probe, gr, ev; private final TextView[] gb = new TextView[6]; private TextView touch, blind, col, roll, help, auto; private final TextView[] ob = new TextView[Flow.NAMES.length]; private int gf = -1; private BaseAdapter ad;
+    private float d; private TextView acc, cap, state, logs; private final TextView[] bb = new TextView[3]; private TextView go, mix, gold, ban, up; private LinearLayout probe, gr, ev; private final TextView[] gb = new TextView[6]; private TextView touch, blind, col, roll, help, auto; private final TextView[] ob = new TextView[Flow.NAMES.length]; private int gf = -1; private BaseAdapter ad;
     private final List<Store.Card> list = new ArrayList<>(); private String q = ""; private final Handler h = new Handler(Looper.getMainLooper());
 
     @Override protected void onCreate(Bundle b) {
@@ -39,6 +39,8 @@ public class Main extends Activity {
         roll = button(v -> { Store.rerolls = Store.rerolls > 0 ? 0 : 5; Store.save(this); sync(); }); head.addView(roll);
         gold = button(v -> { Store.gold = (Store.gold + 1) % Store.GOLD.length; Store.save(this); sync(); }); head.addView(gold);
         head.addView(text("덱 카드가 나왔으면 리롤하지 않아요. 골드는 무료를 다 쓰고도 비슷한 카드가 없을 때만, 세 자리 가격일 때만 써요.", 12, DIM, false));
+        ban = button(v -> { Store.ban = !Store.ban; Store.save(this); sync(); }); head.addView(ban);
+        head.addView(text("밴은 고를 수 있는 카드가 모두 덱과 멀 때만 써요. 무료 리롤 다음에 쓰고, 밴을 다 쓴 뒤에만 골드 리롤을 해요.", 12, DIM, false));
         touch = button(v -> { Store.touch = !Store.touch; Store.save(this); sync(); }); head.addView(touch);
         blind = button(v -> { Store.blind = !Store.blind; Store.save(this); sync(); }); head.addView(blind);
 
@@ -109,6 +111,7 @@ public class Main extends Activity {
         for (int i = 0; i < ob.length; i++) { ob[i].setVisibility(Store.auto ? View.VISIBLE : View.GONE); set(ob[i], i >= Flow.GRADE && i < Flow.RIFT ? Flow.NAMES[i] + (Store.opt[i] == 1 ? " 팔기" : "") : Flow.NAMES[i] + ": " + Flow.CHOICES[i][Store.opt[i]], i >= Flow.GRADE && i < Flow.RIFT && Store.opt[i] == 1 || i == Flow.SELL && Store.opt[i] == 1); }
         set(roll, Store.rerolls == 0 ? "무료 리롤: 안 함" : "무료 리롤: 항상 (키스톤 0g 포함)", Store.rerolls > 0);
         set(gold, Store.gold == 0 ? "골드 리롤: 안 함" : "골드 리롤: 한 판에 " + Store.GOLD[Store.gold] + "번까지", Store.gold > 0);
+        set(ban, Store.ban ? "밴: 켜짐 (한 판에 일반 3번 · 키스톤 1번)" : "밴: 안 함", Store.ban);
         help.setText("카드를 누르면 덱에 들어가요. ▲▼로 순서를 바꾸고 ✕로 빼요. 길게 누르면 금지. 덱에 없는 카드는 비슷한 순서로 보여요.");
         set(touch, Store.touch ? "실제 터치: 켜짐" : "실제 터치: 꺼짐 (추천만 표시)", Store.touch);
         set(blind, Store.blind ? "이름을 못 읽으면: 높은 등급 선택" : "이름을 못 읽으면: 누르지 않고 기다림", Store.blind);

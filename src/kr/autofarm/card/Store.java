@@ -19,7 +19,7 @@ final class Store {
     static volatile int rerolls, gold; /** 한 판 골드 리롤 횟수 */ static final int[] GOLD = {0, 5, 10, 30}; static byte[] roll;
     static final List<List<Integer>> decks = new ArrayList<>(); static { for (int i = 0; i < 4; i++) decks.add(new java.util.concurrent.CopyOnWriteArrayList<Integer>()); }
     static volatile int cur; /** 판마다 임의 덱으로 바꾸는 시험 방식 */ static volatile boolean shuffle; private static final Set<Integer> used = new HashSet<>();
-    static volatile boolean touch = true, blind = true, collect;
+    static volatile boolean touch = true, blind = true, collect, ban = true;
     static final int[] mark = new int[227]; // 0 기본, 2 금지
 
     static synchronized void load(Context c) {
@@ -34,7 +34,7 @@ final class Store {
             }
             atlas = at;
         } catch (IOException e) { throw new RuntimeException(e); }
-        SharedPreferences p = prefs(c); cur = p.contains("cur") ? p.getInt("cur", 0) : Math.max(0, p.getInt("build", 0) - 4); shuffle = p.getBoolean("shuffle", false); touch = p.getBoolean("touch", true); blind = p.getBoolean("blind", true); collect = p.getBoolean("collect", false);
+        SharedPreferences p = prefs(c); cur = p.contains("cur") ? p.getInt("cur", 0) : Math.max(0, p.getInt("build", 0) - 4); shuffle = p.getBoolean("shuffle", false); touch = p.getBoolean("touch", true); blind = p.getBoolean("blind", true); collect = p.getBoolean("collect", false); ban = p.getBoolean("ban", true);
         String m = p.getString("mark", ""); rerolls = p.getInt("rerolls", 5) > 0 ? 5 : 0; gold = Math.max(0, Math.min(3, p.getInt("gold", 2))); auto = p.getBoolean("auto", true); for (int i = 0; i < opt.length; i++) opt[i] = Math.min(p.getInt("opt" + i, Flow.DEFAULT[i]), Flow.CHOICES[i].length - 1);
         for (int i = 0; i < 4; i++) { List<Integer> l = new ArrayList<>(); for (String s : p.getString("deck" + i, "").split(",")) if (!s.isEmpty()) l.add(Integer.parseInt(s)); if (!l.equals(decks.get(i))) { decks.get(i).clear(); decks.get(i).addAll(l); } }
         for (int i = 1; i < 227; i++) mark[i] = i < m.length() ? m.charAt(i) == '2' ? 2 : 0 : 0;
@@ -45,7 +45,7 @@ final class Store {
         SharedPreferences.Editor e = prefs(c).edit();
         for (int i = 0; i < 4; i++) { StringBuilder d = new StringBuilder(); for (int id : decks.get(i)) d.append(id).append(','); e.putString("deck" + i, d.toString()); }
         for (int i = 0; i < opt.length; i++) e.putInt("opt" + i, opt[i]);
-        e.putBoolean("auto", auto).putInt("rerolls", rerolls).putInt("gold", gold).putInt("cur", cur).putBoolean("shuffle", shuffle).putBoolean("touch", touch).putBoolean("blind", blind).putBoolean("collect", collect).putString("mark", s.toString()).apply();
+        e.putBoolean("auto", auto).putInt("rerolls", rerolls).putInt("gold", gold).putInt("cur", cur).putBoolean("shuffle", shuffle).putBoolean("touch", touch).putBoolean("blind", blind).putBoolean("collect", collect).putBoolean("ban", ban).putString("mark", s.toString()).apply();
     }
     static int[] grades() { int[] g = new int[256]; for (Card c : CARDS) if (c != null) g[c.id] = c.grade; return g; }
     static float score(int id, boolean plus) {
@@ -69,6 +69,11 @@ final class Store {
     static boolean want(int id) {
         Card c = CARDS[id]; if (c == null) return true; if (deck().isEmpty()) return true; if (mark[id] == 2) return false;
         return Deck.want(c.info, deckInfo());
+    }
+    /** 덱과 먼 카드들 가운데 밴할 카드. 금지로 표시한 카드가 있으면 그 카드부터 밴한다. */
+    static int banPick(int[] ids) {
+        List<Deck.Info> l = new ArrayList<>(), d = deckInfo(); if (d.isEmpty()) return 0; for (int id : ids) { if (id < 1 || id > 226 || CARDS[id] == null) return 0; if (mark[id] == 2) return id; l.add(CARDS[id].info); }
+        Deck.Info[] a = new Deck.Info[227]; for (Card c : CARDS) if (c != null) a[c.id] = c.info; return Deck.ban(l, d, a);
     }
     static boolean near(int id) { Card c = CARDS[id]; return c == null || deck().isEmpty() || mark[id] != 2 && Deck.near(c.info, deckInfo()); }
     static String why(int id) { return id > 0 && id < 227 ? Deck.score(CARDS[id].info, deckInfo()).why : ""; }

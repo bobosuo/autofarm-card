@@ -14,6 +14,7 @@ public final class Reader {
         public int x, y;          // 제목 중심의 화면 좌표
         public int grade = -1;    // 테두리 색으로 본 등급, 모르면 -1
         public boolean icon;      // 왼쪽 위 밴 표시가 보이는지(아직 고르지 않은 카드)
+        public int ix, iy;        // 밴 표시 중심의 화면 좌표
         int zoom;
         public boolean strong() { return score >= .74f && gap >= .08f; }
         public boolean fair() { return score >= .68f && gap >= .035f; }
@@ -188,7 +189,7 @@ public final class Reader {
         }
         int a = 0; for (int i = 1; i < n; i++) if (bestOf[i] > bestOf[a]) a = i;
         if (bestOf[a] > .6f) {
-            out.grade = grade(px, W, H, bx[a], by[a], u);
+            out.grade = grade(px, W, H, bx[a], by[a], u, bestOf[a] >= .74f ? grades[a] : -9);
             // 테두리 등급이 분명하면 같은 등급의 이름끼리만 겨룬다.
             if (out.grade >= 0) {
                 int b = -1; for (int i = 0; i < n; i++) if (grades[i] == out.grade && (b < 0 || bestOf[i] > bestOf[b])) b = i;
@@ -246,9 +247,9 @@ public final class Reader {
 
     private static final int[][] TINT = {{126, 130, 141}, {71, 135, 176}, {149, 94, 187}, {251, 183, 55}, {132, 242, 236}};
 
-    /** 좌우 테두리 색이 같은 등급을 가리킬 때만 등급을 돌려준다. */
-    private static int grade(int[] px, int W, int H, int cx, int cy, double u) {
-        int[] g = {-1, -1};
+    /** 좌우 테두리 색이 같은 등급을 가리킬 때만 등급을 돌려준다. 밴으로 커진 카드는 옆 카드와 겹치므로, 한쪽이라도 읽은 카드의 등급(sure)과 뚜렷이 맞으면 인정한다. */
+    private static int grade(int[] px, int W, int H, int cx, int cy, double u, int sure) {
+        int[] g = {-1, -1}; boolean one = false;
         for (int side = 0; side < 2; side++) {
             double best = 1e9;
             for (double d = 35.5; d <= 42; d += Math.max(.25, 1 / u)) {
@@ -260,21 +261,25 @@ public final class Reader {
                 if (n < 12) continue; r /= n; gr /= n; b /= n;
                 for (int t = 0; t < 5; t++) {
                     double m = Math.abs(r - TINT[t][0]) + Math.abs(gr - TINT[t][1]) + Math.abs(b - TINT[t][2]);
-                    if (m < best && m < 75) { best = m; g[side] = t; }
+                    if (m < best && m < 75) { best = m; g[side] = t; } if (t == sure && m < 40 && d <= 41) one = true;
                 }
             }
         }
-        return g[0] == g[1] ? g[0] : -1;
+        return g[0] == g[1] ? g[0] : one ? sure : -1;
     }
 
+    private static boolean mark(int c) { int r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255; return r < 95 && g > 165 && b > 150 && g >= b - 12 || r > 185 && g > 70 && g < 125 && b < 80; }
     /** 고를 수 있는 카드에는 왼쪽 위에 청록색 또는 주황색 밴 표시가 있다. */
     private static boolean icon(int[] px, int W, int H, Slot s, double u) {
-        int n = 0, st = Math.max(1, (int) (u / 2));
+        int n = 0, st = Math.max(1, (int) (u / 2)); long sy = 0;
         for (int y = (int) (s.y - 34 * u); y < s.y + 2 * u; y += st) for (int x = (int) (s.x - 38 * u); x < s.x - 28 * u; x += st) {
             if (x < 0 || y < 0 || x >= W || y >= H) continue;
-            int c = px[y * W + x], r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255;
-            if (r < 95 && g > 165 && b > 150 && g >= b - 12 || r > 185 && g > 70 && g < 125 && b < 80) n++;
+            if (mark(px[y * W + x])) { n++; sy += y; }
         }
-        return n >= 12;
+        if (n < 12) return false; double X = s.x - 33.3 * u, Y = sy / (double) n; // 가로 자리는 카드마다 같다
+        for (int k = 0; k < 3; k++) { // 카드 위쪽 배경빛이 섞여도 표시가 몰린 높이로 모은다
+            double b = 0; int m = 0; for (int y = Math.max(0, (int) (Y - 8 * u)); y < Math.min(H, Y + 8 * u); y += st) for (int x = Math.max(0, (int) (X - 6 * u)); x < Math.min(W, X + 6 * u); x += st) if (mark(px[y * W + x])) { b += y; m++; }
+            if (m == 0) break; Y = b / m; }
+        s.ix = (int) X; s.iy = Math.abs(H * 9 - W * 16) < W / 10 ? H * 61 / 160 : (int) Y; return true; // 9:16 화면에서는 세로 자리도 늘 같다
     }
 }

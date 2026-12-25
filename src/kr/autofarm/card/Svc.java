@@ -41,7 +41,7 @@ public class Svc extends AccessibilityService {
         p.edit().putInt("resumes", n + 1).putLong("resumeAt", n == 0 ? now : first).commit();
         Store.log(this, "꺼져서 이어서 시작 · " + gap / 1000 + "초 전까지 실행"); front(true); start(p.getInt("onRuns", 0), p.getInt("onPicks", 0));
     }
-    private synchronized void beat(boolean on) { if (on && !running) return; beatAt = SystemClock.uptimeMillis(); Store.prefs(this).edit().putBoolean("on", on).putLong("beat", System.currentTimeMillis()).putInt("onRuns", flow.runs).putInt("onPicks", brain.picks).putInt("onGold", brain.goldUsed).apply(); }
+    private synchronized void beat(boolean on) { if (on && !running) return; beatAt = SystemClock.uptimeMillis(); Store.prefs(this).edit().putBoolean("on", on).putLong("beat", System.currentTimeMillis()).putInt("onRuns", flow.runs).putInt("onPicks", brain.picks).putInt("onGold", brain.goldUsed).putInt("onBan", brain.banUsed).putInt("onKeyBan", brain.keyBanUsed).apply(); }
     @Override public void onAccessibilityEvent(AccessibilityEvent e) {
         CharSequence p = e.getPackageName(); if (p != null && !p.toString().equals("com.android.systemui")) lastPkg = p.toString();
     }
@@ -106,7 +106,7 @@ public class Svc extends AccessibilityService {
     private void start(int runs, int picks) {
         long g = ++gen; running = true; shotFails = 0;
         Store.log(this, "시작 · " + Store.deckName() + " " + Store.names() + " · 무료 리롤 " + (Store.rerolls > 0 ? "항상" : "끔") + " · 골드 리롤 " + Store.GOLD[Store.gold] + " · 자동 " + (Store.auto ? java.util.Arrays.toString(Store.opt) : "끔") + (Store.collect ? " · 화면 수집" : " · 터치 " + (Store.touch ? "켬" : "끔")) + " · 화면 " + (Cap.on() ? "공유" : "접근성"));
-        work.post(() -> { if (g != gen) return; brain.reset(); brain.picks = picks; if (runs + picks > 0) brain.goldUsed = Store.prefs(this).getInt("onGold", 0); flow.reset(); flow.runs = runsSeen = runs; if (!Store.collect) beat(true); lost = 0; prevT = null; oddSaved = sizeSaid = false; moved = SystemClock.uptimeMillis(); col = new Collect(); loop(g); }); say("게임 화면 확인 중");
+        work.post(() -> { if (g != gen) return; brain.reset(); brain.picks = picks; if (runs + picks > 0) { SharedPreferences o = Store.prefs(this); brain.goldUsed = o.getInt("onGold", 0); brain.banUsed = o.getInt("onBan", 0); brain.keyBanUsed = o.getInt("onKeyBan", 0); } flow.reset(); flow.runs = runsSeen = runs; if (!Store.collect) beat(true); lost = 0; prevT = null; oddSaved = sizeSaid = false; moved = SystemClock.uptimeMillis(); col = new Collect(); loop(g); }); say("게임 화면 확인 중");
     }
     void halt(String why) { running = false; gen++; beat(false); front(false); say(why); paint(); }
 
@@ -192,7 +192,7 @@ public class Svc extends AccessibilityService {
                         moved = now; oddSaved = false; prevT = null;
                         if (w.shot) Store.shot(this, f.px, f.w, f.h, "flow", 60, 80);
                         if (flow.runs > runsSeen) {
-                            runsSeen = flow.runs; Store.log(this, flow.runs + "판 끝 · " + Store.deckName() + " · 카드 " + brain.picks + "장 · 골드 리롤 " + brain.goldUsed + "번"); brain.reset();
+                            runsSeen = flow.runs; Store.log(this, flow.runs + "판 끝 · " + Store.deckName() + " · 카드 " + brain.picks + "장 · 골드 리롤 " + brain.goldUsed + "번 · 밴 " + brain.banUsed + "+" + brain.keyBanUsed + "번"); brain.reset();
                             if (Store.shuffle && !w.stop) Store.refill(this);
                         }
                         if (w.stop) { halt(w.why); return; }
@@ -205,7 +205,7 @@ public class Svc extends AccessibilityService {
             }
             Reader.Result r = fight ? new Reader.Result() : reader.read(f.px, f.w, f.h); // 전투 중에는 카드 글자를 찾지 않는다
             if (g != gen) return;
-            brain.freeLimit = Store.touch ? Store.rerolls : 0; brain.goldLimit = Store.touch ? Store.GOLD[Store.gold] : 0;
+            brain.freeLimit = Store.touch ? Store.rerolls : 0; brain.goldLimit = Store.touch ? Store.GOLD[Store.gold] : 0; brain.banOn = Store.touch && Store.ban;
             Brain.Act a = brain.step(r, SystemClock.uptimeMillis(), SC, Store.blind);
             if (a.type == Brain.Act.REROLL && !Store.touch) { say("추천: 무료 리롤"); return; }
             if (a.fresh || a.type == Brain.Act.STUCK || a.type == Brain.Act.TAP && a.id == 0) {
@@ -216,6 +216,7 @@ public class Svc extends AccessibilityService {
                 String w = a.why.startsWith("점수") ? Store.why(a.id) : a.why;
                 say((Store.touch ? "선택: " : "추천: ") + n + " (" + w + ")"); if (Store.touch) tap(a.x, a.y, f.w, f.h);
             } else if (a.type == Brain.Act.REROLL) { say(a.why); tap(a.x, a.y, f.w, f.h); }
+            else if (a.type == Brain.Act.BAN) { say(a.why + ": " + Store.name(a.id)); tap(a.x, a.y, f.w, f.h); }
             else if (!a.why.isEmpty()) say(a.why);
             else {
                 // 멈춘 화면이 오래가면 처음 보는 창이다. 누르지 않고 사진만 남긴다.
@@ -230,6 +231,7 @@ public class Svc extends AccessibilityService {
     }
     private static final Brain.Scorer SC = new Brain.Scorer() {
         @Override public boolean near(int id) { return Store.near(id); }
+        @Override public int ban(int[] ids) { return Store.banPick(ids); }
         @Override public float of(int id, boolean plus) { return Store.score(id, plus); }
         @Override public boolean want(int id) { return Store.want(id); }
     };
