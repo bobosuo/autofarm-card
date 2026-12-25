@@ -1,7 +1,7 @@
 {
- "code": 21,
- "name": "0.8.2",
- "file": "AutoFarmCard_v0.8.2.apk",
- "sha256": "ad033caca9d11830c7b5b770d73f0cd8a6ac2a26e71964c7216cb8196dd462e6",
- "notes": "보스 각성 창 처리, 승리 화면을 카드로 착각하던 문제 수정"
+ "code": 22,
+ "name": "0.8.3",
+ "file": "AutoFarmCard_v0.8.3.apk",
+ "sha256": "4f2ba0011b9e6385b0b8220a90fb0a97948d1f90665233a7af202db8d777f2d4",
+ "notes": "잔향 교환을 우선순위와 횟수로 여러 개 고르기"
 }

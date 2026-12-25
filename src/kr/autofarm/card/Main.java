@@ -36,7 +36,7 @@ public class Main extends Activity {
         f = fold(head, 1); // 자동 진행
         auto = button(v -> { Store.auto = !Store.auto; Store.save(this); sync(); }); f.addView(auto);
         LinearLayout sell = fold(head, 2); sell.addView(text("고른 등급과 티어의 장비를 판매처에서 한꺼번에 팔아요. 판 장비는 되돌릴 수 없어요.", 12, DIM, false));
-        for (int i = 0; i < ob.length; i++) { if (i == Flow.STAGE) continue; int k = i; ob[i] = button(v -> option(k));
+        for (int i = 0; i < ob.length; i++) { if (i == Flow.STAGE) continue; int k = i; ob[i] = button(v -> { if (k == Flow.ECHO) echo(); else option(k); });
             if (i < Flow.SELL || i > Flow.GRADE + 5) { f.addView(ob[i]); continue; }
             if (i < Flow.GRADE) { sell.addView(ob[i]); continue; }
             if (i == Flow.GRADE || i == Flow.GRADE + 3) { gr = new LinearLayout(this); sell.addView(gr); }
@@ -108,6 +108,23 @@ public class Main extends Activity {
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1); p.setMargins(px(3), px(6), px(3), 0); r.addView(b, p); if (i + 1 == Stages.NAMES.length || Stages.NAMES[i + 1].charAt(0) != zone) while (r.getChildCount() < 4) r.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1)); }
         ScrollView s = new ScrollView(this); s.addView(l); d[0] = new AlertDialog.Builder(this).setTitle("스테이지 고르기").setView(s).setNegativeButton("닫기", null).show();
     }
+    /** 잔향 교환 순서. 위에서부터 사고, 못 사게 되거나 정한 횟수를 채우면 다음으로 넘어간다. */
+    private void echo() {
+        LinearLayout l = col(); l.setPadding(px(14), px(4), px(14), px(8)); fillEcho(l); ScrollView s = new ScrollView(this); s.addView(l);
+        new AlertDialog.Builder(this).setTitle("잔향 교환 순서").setView(s).setPositiveButton("닫기", null).show();
+    }
+    private void putEcho(LinearLayout l, java.util.List<int[]> a) { Store.echo = a.toArray(new int[0][]); Store.save(this); sync(); fillEcho(l); }
+    private void fillEcho(LinearLayout l) {
+        l.removeAllViews(); java.util.List<int[]> a = new java.util.ArrayList<>(); for (int[] e : Store.echo) a.add(e.clone()); boolean[] in = new boolean[Echo.NAMES.length];
+        l.addView(text(a.isEmpty() ? "고른 보상이 없으면 교환 창에서 멈춰요." : "위에서부터 사요. 못 사거나 횟수를 채우면 다음 보상으로 넘어가요.", 13, 0xFFB9C7D0, false));
+        for (int i = 0; i < a.size(); i++) { int k = i; int[] e = a.get(i); in[e[0]] = true; LinearLayout r = new LinearLayout(this); l.addView(r);
+            TextView t = text((i + 1) + ". " + Echo.NAMES[e[0]] + "  ◆" + Echo.COST[e[0]], 14, INK, true); t.setGravity(Gravity.CENTER_VERTICAL); t.setMinHeight(px(48)); r.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+            small(r, e[1] == 0 ? "계속" : e[1] + "번", 52, v -> { int j = 0; while (j < Echo.LIMITS.length && Echo.LIMITS[j] != e[1]) j++; e[1] = Echo.LIMITS[(j + 1) % Echo.LIMITS.length]; putEcho(l, a); });
+            small(r, "▲", 40, v -> { if (k > 0) { java.util.Collections.swap(a, k, k - 1); putEcho(l, a); } }); small(r, "✕", 40, v -> { a.remove(k); putEcho(l, a); }); }
+        l.addView(text("누르면 맨 아래 순위로 들어가요. ◆는 필요한 잔향이에요.", 12, 0xFFB9C7D0, false));
+        for (int i = 0; i < in.length; i++) if (!in[i]) { int k = i; TextView b = button(v -> { a.add(new int[]{k, 0}); putEcho(l, a); }); set(b, "+ " + Echo.NAMES[i] + "  ◆" + Echo.COST[i], false); l.addView(b); }
+    }
+    private void small(LinearLayout r, String s, int w, View.OnClickListener c) { TextView b = button(c); set(b, s, false); b.setTextSize(13); b.setPadding(0, 0, 0, 0); b.setMinHeight(px(42)); LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(px(w), -2); p.setMargins(px(4), px(3), 0, px(3)); r.addView(b, p); }
     private void option(int k) {
         int to = (Store.opt[k] + 1) % Flow.CHOICES[k].length; Runnable r = () -> { Store.opt[k] = to; Store.save(this); sync(); };
         if (k < Flow.GRADE + 3 || k > Flow.GRADE + 5 || to == 0) { r.run(); return; } // 에픽 이상은 한 번 더 묻는다
@@ -128,6 +145,7 @@ public class Main extends Activity {
         for (int i = 0; i < 6; i++) set(gb[i], gb[i].getText().toString(), i - 1 == gf);
         set(auto, Store.auto ? "자동 진행: 켜짐" : "자동 진행: 꺼짐 (카드만 고름)", Store.auto);
         for (int i = 0; i < ob.length; i++) { ob[i].setVisibility(Store.auto ? View.VISIBLE : View.GONE); set(ob[i], i >= Flow.GRADE && i < Flow.RIFT ? Flow.NAMES[i] + (Store.opt[i] == 1 ? " 팔기" : "") : Flow.NAMES[i] + ": " + Flow.CHOICES[i][Store.opt[i]], i >= Flow.GRADE && i < Flow.RIFT && Store.opt[i] == 1 || i == Flow.SELL && Store.opt[i] == 1); }
+        ob[Flow.ECHO].setText("잔향 교환: " + Echo.text(Store.echo));
         set(roll, Store.rerolls == 0 ? "무료 리롤: 안 함" : "무료 리롤: 항상 (키스톤 0g 포함)", Store.rerolls > 0);
         set(gold, Store.gold == 0 ? "골드 리롤: 안 함" : "골드 리롤: 한 판에 " + Store.GOLD[Store.gold] + "번까지", Store.gold > 0);
         set(ban, Store.ban ? "밴: 켜짐 (한 판에 일반 3번 · 키스톤 1번)" : "밴: 안 함", Store.ban);

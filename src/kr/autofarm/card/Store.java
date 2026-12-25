@@ -15,7 +15,7 @@ final class Store {
     static final String[] DECKS = {"덱 1", "덱 2", "덱 3", "시험 덱"}, GRADES = {"일반", "매직", "에픽", "전설", "키스톤"};
     static final class Card { int id, grade; String name, role, tag; Deck.Info info = new Deck.Info(); }
     static final Card[] CARDS = new Card[227];
-    static byte[] atlas, free, scenes, map; static volatile boolean auto = true; static final int[] opt = new int[Flow.NAMES.length];
+    static byte[] atlas, free, scenes, map; static volatile boolean auto = true; static volatile int[][] echo = {{Echo.EXP, 0}}; static final int[] opt = new int[Flow.NAMES.length];
     static volatile int rerolls, gold; /** 한 판 골드 리롤 횟수 */ static final int[] GOLD = {0, 5, 10, 30}; static byte[] roll;
     static final List<List<Integer>> decks = new ArrayList<>(); static { for (int i = 0; i < 4; i++) decks.add(new java.util.concurrent.CopyOnWriteArrayList<Integer>()); }
     static volatile int cur; /** 판마다 임의 덱으로 바꾸는 시험 방식 */ static volatile boolean shuffle; private static final Set<Integer> used = new HashSet<>();
@@ -35,7 +35,7 @@ final class Store {
             atlas = at;
         } catch (IOException e) { throw new RuntimeException(e); }
         SharedPreferences p = prefs(c); cur = p.contains("cur") ? p.getInt("cur", 0) : Math.max(0, p.getInt("build", 0) - 4); shuffle = p.getBoolean("shuffle", false); touch = p.getBoolean("touch", true); blind = p.getBoolean("blind", true); collect = p.getBoolean("collect", false); ban = p.getBoolean("ban", true);
-        String m = p.getString("mark", ""); rerolls = p.getInt("rerolls", 5) > 0 ? 5 : 0; gold = Math.max(0, Math.min(3, p.getInt("gold", 2))); auto = p.getBoolean("auto", true); for (int i = 0; i < opt.length; i++) opt[i] = Math.min(p.getInt("opt" + i, Flow.DEFAULT[i]), Flow.CHOICES[i].length - 1);
+        String m = p.getString("mark", ""); rerolls = p.getInt("rerolls", 5) > 0 ? 5 : 0; gold = Math.max(0, Math.min(3, p.getInt("gold", 2))); auto = p.getBoolean("auto", true); for (int i = 0; i < opt.length; i++) opt[i] = Math.min(p.getInt("opt" + i, Flow.DEFAULT[i]), Flow.CHOICES[i].length - 1); int oe = opt[Flow.ECHO]; echo = Echo.parse(p.getString("echo", oe == 3 ? "" : oe == 1 ? "0:0" : oe == 2 ? "2:0" : "1:0"));
         for (int i = 0; i < 4; i++) { List<Integer> l = new ArrayList<>(); for (String s : p.getString("deck" + i, "").split(",")) if (!s.isEmpty()) l.add(Integer.parseInt(s)); if (!l.equals(decks.get(i))) { decks.get(i).clear(); decks.get(i).addAll(l); } }
         for (int i = 1; i < 227; i++) mark[i] = i < m.length() ? m.charAt(i) == '2' ? 2 : 0 : 0;
     }
@@ -44,7 +44,7 @@ final class Store {
         StringBuilder s = new StringBuilder(); for (int v : mark) s.append(v);
         SharedPreferences.Editor e = prefs(c).edit();
         for (int i = 0; i < 4; i++) { StringBuilder d = new StringBuilder(); for (int id : decks.get(i)) d.append(id).append(','); e.putString("deck" + i, d.toString()); }
-        for (int i = 0; i < opt.length; i++) e.putInt("opt" + i, opt[i]);
+        for (int i = 0; i < opt.length; i++) e.putInt("opt" + i, opt[i]); e.putString("echo", Echo.save(echo));
         e.putBoolean("auto", auto).putInt("rerolls", rerolls).putInt("gold", gold).putInt("cur", cur).putBoolean("shuffle", shuffle).putBoolean("touch", touch).putBoolean("blind", blind).putBoolean("collect", collect).putBoolean("ban", ban).putString("mark", s.toString()).apply();
     }
     static int[] grades() { int[] g = new int[256]; for (Card c : CARDS) if (c != null) g[c.id] = c.grade; return g; }

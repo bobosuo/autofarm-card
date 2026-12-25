@@ -109,7 +109,7 @@ public class Svc extends AccessibilityService {
     }
     private void start(int runs, int picks) {
         long g = ++gen; running = true; shotFails = 0;
-        Store.log(this, "시작 · " + Store.deckName() + " " + Store.names() + " · 무료 리롤 " + (Store.rerolls > 0 ? "항상" : "끔") + " · 골드 리롤 " + Store.GOLD[Store.gold] + " · 자동 " + (Store.auto ? java.util.Arrays.toString(Store.opt) : "끔") + (Store.collect ? " · 화면 수집" : " · 터치 " + (Store.touch ? "켬" : "끔")) + " · 스테이지 " + Stages.NAMES[Store.opt[Flow.STAGE]] + " · 화면 " + (Cap.on() ? "공유" : "접근성"));
+        Store.log(this, "시작 · " + Store.deckName() + " " + Store.names() + " · 무료 리롤 " + (Store.rerolls > 0 ? "항상" : "끔") + " · 골드 리롤 " + Store.GOLD[Store.gold] + " · 자동 " + (Store.auto ? java.util.Arrays.toString(Store.opt) : "끔") + (Store.collect ? " · 화면 수집" : " · 터치 " + (Store.touch ? "켬" : "끔")) + " · 잔향 " + Echo.text(Store.echo) + " · 스테이지 " + Stages.NAMES[Store.opt[Flow.STAGE]] + " · 화면 " + (Cap.on() ? "공유" : "접근성"));
         work.post(() -> { if (g != gen) return; brain.reset(); brain.picks = picks; if (runs + picks > 0) { SharedPreferences o = Store.prefs(this); brain.goldUsed = o.getInt("onGold", 0); brain.banUsed = o.getInt("onBan", 0); brain.keyBanUsed = o.getInt("onKeyBan", 0); } flow.reset(); flow.runs = runsSeen = runs; if (runs + picks > 0) flow.cur = Store.prefs(this).getInt("onStage", -1); if (!Store.collect) beat(true); lost = 0; prevT = null; oddSaved = sizeSaid = false; moved = SystemClock.uptimeMillis(); col = new Collect(); loop(g); }); say("게임 화면 확인 중");
     }
     /** 연결이 끊겨 더 할 수 없다. 접근성을 껐다 켜면 하던 판부터 이어서 한다. */
@@ -196,7 +196,7 @@ public class Svc extends AccessibilityService {
             }
             if (Store.auto && Store.touch) {
                 if (fit) {
-                    Flow.Act w = flow.step(scene, sh, Store.opt.clone(), now);
+                    flow.echo = Store.echo; Flow.Act w = flow.step(scene, sh, Store.opt.clone(), now);
                     if (w != null) {
                         moved = now; oddSaved = false; prevT = null;
                         if (w.shot) Store.shot(this, f.px, f.w, f.h, "flow", 60, 80);

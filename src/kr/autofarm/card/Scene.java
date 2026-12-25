@@ -46,6 +46,9 @@ final class Scene {
         if (r.score >= .8f) r.name = n; return r;
     }
     private boolean near(String n) { return !find(n, 4, 4, 4).name.isEmpty(); }
+    /** 절반 크기 그림의 한 조각. 숫자가 바뀌었는지 볼 때 쓴다. */
+    float[] patch(int x, int y, int w, int h) { float[] r = new float[w * h]; for (int b = 0; b < h; b++) System.arraycopy(g, (y + b) * W + x, r, b * w, w); return r; }
+    static boolean differs(float[] a, float[] b) { float n = 0; for (int i = 0; i < a.length; i++) { float d = Math.abs(a[i] - b[i]); if (d > 12) n += d; } return n >= 90; }
     /** 720x1280 기준 점 둘레의 평균색 */
     int[] color(int x, int y) {
         int r = 0, a = 0, b = 0, n = 0;
