@@ -131,7 +131,7 @@ public final class Brain {
         }
         // 첫 선택 전에만 리롤할 수 있고, 하면 되돌릴 수 없다. 덱 카드나 같은 효과가 이미 나왔으면 리롤하지 않는다.
         // 무료: 원하는 카드가 없으면 항상. 키스톤 0g과 골드: 주효과가 같은 카드조차 없을 때만. 골드는 한 판 횟수도 제한한다.
-        // 밴하면 그 창에서는 리롤과 다른 밴이 막힌다. 그래서 무료 리롤을 다 쓴 다음 밴하고, 밴이 없을 때만 골드를 쓴다.
+        // 무료 리롤을 다 쓴 다음 밴하고, 밴이 없을 때만 골드를 쓴다. 밴은 한 창에서 여러 번 할 수 있고, 밴 직후 잠깐은 밴 표시가 사라진다.
         if (n == 3 && ok.size() == 3 && framed == 3 && done.isEmpty() && r.roll > 0) {
             boolean want = false, near = false; for (Reader.Slot q : ok) { want |= sc.want(q.id); near |= sc.near(q.id); }
             boolean same = before.size() == 3; for (Reader.Slot q : ok) same &= before.contains(q.id);
