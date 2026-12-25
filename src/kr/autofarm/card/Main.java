@@ -15,54 +15,51 @@ import java.util.*;
 public class Main extends Activity {
     static final int BG = 0xFF0C151C, PANEL = 0xFF15232D, INK = 0xFFE6EEF2, DIM = 0xFF93A7B3, KEY = 0xFF5CE6CC;
     static final int[] GC = {0xFFB4B9C4, 0xFF6DB0DC, 0xFFC08BE6, 0xFFFBB737, 0xFF84F2EC};
-    private float d; private TextView acc, cap, state, logs; private final TextView[] bb = new TextView[3]; private TextView go, mix, gold, ban, up; private LinearLayout probe, gr, ev; private final TextView[] gb = new TextView[6]; private TextView touch, blind, col, roll, help, auto; private final TextView[] ob = new TextView[Flow.NAMES.length]; private int gf = -1; private BaseAdapter ad;
+    private float d; private TextView acc, cap, state, logs; private final TextView[] bb = new TextView[3]; private TextView go, mix, gold, ban, up; private LinearLayout probe, gr; private final TextView[] fh = new TextView[4]; private final LinearLayout[] fb = new LinearLayout[4]; private final TextView[] gb = new TextView[6]; private TextView touch, blind, col, roll, help, auto; private final TextView[] ob = new TextView[Flow.NAMES.length]; private int gf = -1; private BaseAdapter ad;
     private final List<Store.Card> list = new ArrayList<>(); private String q = ""; private final Handler h = new Handler(Looper.getMainLooper());
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b); Store.load(this); d = getResources().getDisplayMetrics().density; getWindow().setStatusBarColor(BG); getWindow().setNavigationBarColor(BG);
-        LinearLayout head = col(); head.setPadding(px(16), px(16), px(16), px(8));
-        head.addView(text("오토팜 카드", 22, INK, true)); head.addView(text("출정부터 카드, 심층, 보상, 장비 판매, 다시 플레이까지 해요. 물약은 아직 없어요.", 13, DIM, false));
-
-        head.addView(title("1. 준비"));
+        LinearLayout head = col(); head.setPadding(px(16), px(12), px(16), px(8));
+        head.addView(text("오토팜 카드", 22, INK, true));
+        state = text("", 14, DIM, false); state.setPadding(0, px(2), 0, 0); head.addView(state);
         acc = button(v -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))); head.addView(acc);
-        cap = button(v -> { if (Cap.on()) { stopService(new Intent(this, Cap.class)); h.postDelayed(this::sync, 300); } else share(); }); head.addView(cap);
-        up = button(v -> Up.check(this, m -> { if (!isDestroyed()) up.setText(m); })); head.addView(up); up.setText("업데이트 확인 · 지금 " + Up.name(this));
-        state = text("", 13, DIM, false); state.setPadding(0, px(6), 0, 0); head.addView(state);
+        go = button(v -> { Svc s = Svc.live; if (s == null) return; boolean on = Svc.running; s.toggle(); if (!on && Svc.running) { Intent i = getPackageManager().getLaunchIntentForPackage(Svc.GAME); if (i != null) startActivity(i); } sync(); }); go.setMinHeight(px(56)); go.setTextSize(16); head.addView(go);
 
-        go = button(v -> { Svc s = Svc.live; if (s == null) return; boolean on = Svc.running; s.toggle(); if (!on && Svc.running) { Intent i = getPackageManager().getLaunchIntentForPackage(Svc.GAME); if (i != null) startActivity(i); } sync(); }); head.addView(go);
+        LinearLayout f = fold(head, 0); // 리롤과 밴
+        roll = button(v -> { Store.rerolls = Store.rerolls > 0 ? 0 : 5; Store.save(this); sync(); }); f.addView(roll);
+        ban = button(v -> { Store.ban = !Store.ban; Store.save(this); sync(); }); f.addView(ban);
+        gold = button(v -> { Store.gold = (Store.gold + 1) % Store.GOLD.length; Store.save(this); sync(); }); f.addView(gold);
+        f.addView(text("덱과 비슷한 카드가 없을 때 무료 리롤, 밴, 골드 리롤 순서로 써요. 골드는 가격이 세 자리일 때만 써요.", 12, DIM, false));
 
-        head.addView(title("2. 내 덱")); LinearLayout r = new LinearLayout(this);
-        for (int i = 0; i < 3; i++) { int k = i; bb[i] = button(v -> { Store.cur = k; Store.shuffle = false; Store.save(this); sort(); sync(); }); bb[i].setText(Store.DECKS[i]);
-            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1); p.setMargins(i == 0 ? 0 : px(6), px(6), 0, 0); r.addView(bb[i], p); }
-        head.addView(r); head.addView(text("덱에 넣은 카드와, 그 카드와 효과가 비슷한 카드를 골라요. 카드는 아래 ‘5. 카드’에서 넣어요.", 12, DIM, false));
-        mix = button(v -> { Store.shuffle = !Store.shuffle; Store.save(this); if (Store.shuffle) Store.refill(this); sort(); sync(); }); head.addView(mix);
-        roll = button(v -> { Store.rerolls = Store.rerolls > 0 ? 0 : 5; Store.save(this); sync(); }); head.addView(roll);
-        gold = button(v -> { Store.gold = (Store.gold + 1) % Store.GOLD.length; Store.save(this); sync(); }); head.addView(gold);
-        head.addView(text("덱 카드가 나왔으면 리롤하지 않아요. 골드는 무료를 다 쓰고도 비슷한 카드가 없을 때만, 세 자리 가격일 때만 써요.", 12, DIM, false));
-        ban = button(v -> { Store.ban = !Store.ban; Store.save(this); sync(); }); head.addView(ban);
-        head.addView(text("밴은 고를 수 있는 카드가 모두 덱과 멀 때만 써요. 무료 리롤 다음에 쓰고, 밴을 다 쓴 뒤에만 골드 리롤을 해요.", 12, DIM, false));
-        touch = button(v -> { Store.touch = !Store.touch; Store.save(this); sync(); }); head.addView(touch);
-        blind = button(v -> { Store.blind = !Store.blind; Store.save(this); sync(); }); head.addView(blind);
-
-        head.addView(title("3. 자동 진행"));
-        auto = button(v -> { Store.auto = !Store.auto; Store.save(this); sync(); }); head.addView(auto);
-        head.addView(text("맥주로 보상 2배와 상점 구매는 누르지 않아요. 처음 보는 창은 사진을 남기고 아래 설정대로 해요.", 12, DIM, false));
-        ev = new LinearLayout(this); ev.setOrientation(LinearLayout.VERTICAL);
-        for (int i = 0; i < ob.length; i++) { int k = i; ob[i] = button(v -> { Store.opt[k] = (Store.opt[k] + 1) % Flow.CHOICES[k].length; Store.save(this); sync(); });
-            if (i > Flow.GRADE + 5) { ev.addView(ob[i]); continue; }
-            if (i == Flow.SELL) { head.addView(ev); head.addView(title("장비 판매")); head.addView(text("고른 등급과 티어의 장비를 판매처에서 한꺼번에 팔아요. 판 장비는 되돌릴 수 없어요.", 12, DIM, false)); }
-            if (i < Flow.GRADE) { head.addView(ob[i]); continue; }
-            if (i == Flow.GRADE || i == Flow.GRADE + 3) { gr = new LinearLayout(this); head.addView(gr); }
+        f = fold(head, 1); // 자동 진행
+        auto = button(v -> { Store.auto = !Store.auto; Store.save(this); sync(); }); f.addView(auto);
+        LinearLayout sell = fold(head, 2); sell.addView(text("고른 등급과 티어의 장비를 판매처에서 한꺼번에 팔아요. 판 장비는 되돌릴 수 없어요.", 12, DIM, false));
+        for (int i = 0; i < ob.length; i++) { int k = i; ob[i] = button(v -> option(k));
+            if (i < Flow.SELL || i > Flow.GRADE + 5) { f.addView(ob[i]); continue; }
+            if (i < Flow.GRADE) { sell.addView(ob[i]); continue; }
+            if (i == Flow.GRADE || i == Flow.GRADE + 3) { gr = new LinearLayout(this); sell.addView(gr); }
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1); p.setMargins((i - Flow.GRADE) % 3 == 0 ? 0 : px(6), px(6), 0, 0); ob[i].setTextSize(13); gr.addView(ob[i], p); }
-        head.addView(title("4. 화면 수집과 기록"));
-        col = button(v -> { Store.collect = !Store.collect; Store.save(this); sync(); }); head.addView(col);
-        head.addView(text("켜면 이 앱은 누르지 않고 새 화면만 사진으로 모아요. 직접 플레이하거나 기존 오토팜을 돌리면서 쓰세요.", 12, DIM, false)); TextView ex = button(v -> export()); ex.setText("기록과 화면 사진을 다운로드 폴더에 저장"); head.addView(ex);
+        f.addView(text("맥주로 보상 2배와 상점 구매는 누르지 않아요.", 12, DIM, false));
+
+        f = fold(head, 3); // 앱 관리
+        up = button(v -> Up.check(this, m -> { if (!isDestroyed()) up.setText(m); })); f.addView(up); up.setText("업데이트 확인 · 지금 " + Up.name(this));
+        TextView ex = button(v -> export()); ex.setText("기록과 화면 사진을 다운로드 폴더에 저장"); f.addView(ex);
+        cap = button(v -> { if (Cap.on()) { stopService(new Intent(this, Cap.class)); h.postDelayed(this::sync, 300); } else share(); }); f.addView(cap);
+        blind = button(v -> { Store.blind = !Store.blind; Store.save(this); sync(); }); f.addView(blind);
+        f.addView(text("아래는 점검할 때만 써요.", 12, DIM, false));
+        mix = button(v -> { Store.shuffle = !Store.shuffle; Store.save(this); if (Store.shuffle) Store.refill(this); sort(); sync(); }); f.addView(mix);
+        touch = button(v -> { Store.touch = !Store.touch; Store.save(this); sync(); }); f.addView(touch);
+        col = button(v -> { Store.collect = !Store.collect; Store.save(this); sync(); }); f.addView(col);
         probe = new LinearLayout(this); EditText pe = new EditText(this); pe.setHint("시험 터치 x,y"); pe.setHintTextColor(DIM); pe.setTextColor(INK); pe.setTextSize(14); pe.setSingleLine(true); probe.addView(pe, new LinearLayout.LayoutParams(0, -2, 1));
         TextView pb = button(v -> { String s = pe.getText().toString(); ClipData cd = s.isEmpty() ? getSystemService(android.content.ClipboardManager.class).getPrimaryClip() : null; // 비워 두면 복사해 둔 좌표를 쓴다
-            if (cd != null && cd.getItemCount() > 0) s = String.valueOf(cd.getItemAt(0).getText()); if (Svc.live != null) Svc.live.probe(s); }); pb.setText("한 번 누르기"); probe.addView(pb, new LinearLayout.LayoutParams(0, -2, 1)); head.addView(probe);
-        logs = text("", 11, DIM, false); logs.setPadding(0, px(6), 0, 0); head.addView(logs);
+            if (cd != null && cd.getItemCount() > 0) s = String.valueOf(cd.getItemAt(0).getText()); if (Svc.live != null) Svc.live.probe(s); }); pb.setText("한 번 누르기"); probe.addView(pb, new LinearLayout.LayoutParams(0, -2, 1)); f.addView(probe);
+        logs = text("", 11, DIM, false); logs.setPadding(0, px(6), 0, 0); f.addView(logs);
 
-        head.addView(title("5. 카드")); help = text("", 12, DIM, false); head.addView(help);
+        head.addView(title("내 덱")); LinearLayout r = new LinearLayout(this);
+        for (int i = 0; i < 3; i++) { int k = i; bb[i] = button(v -> { Store.cur = k; Store.shuffle = false; Store.save(this); sort(); sync(); }); bb[i].setText(Store.DECKS[i]);
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1); p.setMargins(i == 0 ? 0 : px(6), px(6), 0, 0); r.addView(bb[i], p); }
+        head.addView(r); help = text("", 12, DIM, false); help.setPadding(0, px(6), 0, 0); head.addView(help);
         LinearLayout r3 = new LinearLayout(this); String[] gn = {"전체", "일반", "매직", "에픽", "전설", "키스톤"};
         for (int i = 0; i < 6; i++) { int k = i - 1; gb[i] = button(v -> { gf = k; sort(); sync(); }); gb[i].setText(gn[i]); gb[i].setTextSize(12); gb[i].setPadding(0, 0, 0, 0);
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1); p.setMargins(i == 0 ? 0 : px(4), px(6), 0, 0); r3.addView(gb[i], p); }
@@ -94,26 +91,42 @@ public class Main extends Activity {
         lv.setOnItemLongClickListener((p, v, i, id) -> { if (id <= 0 || id >= 227) return false; Store.mark[(int) id] = Store.mark[(int) id] == 2 ? 0 : 2; Store.deck().remove((Integer) (int) id); done(); return true; });
         lv.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS); lv.setFitsSystemWindows(true); setContentView(lv); sort(); sync();
     }
+    /** 접어 두는 설정 묶음. 제목 줄에 지금 설정을 짧게 보여 준다. */
+    private LinearLayout fold(LinearLayout head, int i) {
+        fb[i] = col(); fb[i].setPadding(px(10), 0, 0, px(8)); fb[i].setVisibility(View.GONE);
+        fh[i] = button(v -> { fb[i].setVisibility(fb[i].getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE); sync(); }); fh[i].setGravity(Gravity.CENTER_VERTICAL | Gravity.LEFT); fh[i].setPadding(px(14), px(8), px(14), px(8));
+        head.addView(fh[i]); head.addView(fb[i]); return fb[i];
+    }
+    private void bar(int i, String name, String now) { boolean o = fb[i].getVisibility() == View.VISIBLE; SpannableString s = new SpannableString((o ? "▾ " : "▸ ") + name + "   " + now); int n = name.length() + 2; s.setSpan(new android.text.style.ForegroundColorSpan(DIM), n, s.length(), 0); s.setSpan(new android.text.style.RelativeSizeSpan(.86f), n, s.length(), 0); s.setSpan(new android.text.style.StyleSpan(Typeface.NORMAL), n, s.length(), 0); fh[i].setText(s); }
+    private void option(int k) {
+        int to = (Store.opt[k] + 1) % Flow.CHOICES[k].length; Runnable r = () -> { Store.opt[k] = to; Store.save(this); sync(); };
+        if (k < Flow.GRADE + 3 || k > Flow.GRADE + 5 || to == 0) { r.run(); return; } // 에픽 이상은 한 번 더 묻는다
+        new AlertDialog.Builder(this).setMessage(Flow.NAMES[k] + " 장비도 자동으로 팔까요? 판 장비는 되돌릴 수 없어요.").setPositiveButton("팔기", (x, w) -> r.run()).setNegativeButton("취소", null).show();
+    }
     @Override protected void onResume() { super.onResume(); tick.run(); }
     @Override protected void onPause() { super.onPause(); h.removeCallbacks(tick); }
     private final Runnable tick = new Runnable() { public void run() { sync(); h.removeCallbacks(this); h.postDelayed(this, 1500); } };
 
     private void sync() {
-        boolean a = Svc.live != null, c = Cap.on(), need = Build.VERSION.SDK_INT < 30;
-        set(acc, a ? "접근성: 켜짐" : "접근성 켜기 (목록에서 ‘오토팜 카드’)", a);
-        set(cap, c ? "화면 공유: 켜짐 (누르면 끄기)" : need ? "화면 공유 시작 (필수)" : "화면 공유 시작 (더 빠름 · 선택)", c);
-        state.setText(!a ? "접근성을 켜면 게임 위에 시작 버튼이 떠요." : need && !c ? "화면 공유를 시작한 뒤 게임에서 시작을 누르세요." : "준비됐어요. 게임을 열고 떠 있는 ‘시작’을 누르세요. 상태: " + Svc.status);
+        boolean a = Svc.live != null, cut = Svc.broken(), c = Cap.on(), need = Build.VERSION.SDK_INT < 30;
+        acc.setVisibility(a && !cut ? View.GONE : View.VISIBLE); set(acc, cut ? "접근성 열기 · ‘오토팜 카드’를 껐다 켜기" : "접근성 켜기 (목록에서 ‘오토팜 카드’)", false); acc.setTextColor(0xFFFFC46B);
+        set(cap, c ? "화면 공유: 켜짐 (누르면 끄기)" : need ? "화면 공유 시작 (필수)" : "화면 공유 시작 (선택 · 화면을 더 빨리 읽음)", c);
+        state.setText(!a ? "접근성을 켜면 게임 위에 시작 버튼이 떠요." : cut ? "안드로이드와 연결이 끊겼어요. 접근성을 껐다 켜면 다시 돼요." : need && !c ? "앱 관리에서 화면 공유를 시작한 뒤 게임에서 시작을 누르세요." : Svc.running ? Svc.status : Svc.status.equals("멈춤") ? "준비됐어요." : "멈춤 · " + Svc.status); state.setTextColor(cut || !a ? 0xFFFFC46B : DIM);
         for (int i = 0; i < 3; i++) set(bb[i], Store.DECKS[i] + " (" + Store.decks.get(i).size() + "장)", !Store.shuffle && i == Store.cur);
-        set(mix, Store.shuffle ? "시험용: 판마다 임의 덱 (" + Store.deck().size() + "장)" : "시험용: 판마다 임의 덱 · 꺼짐", Store.shuffle);
-        probe.setVisibility(Store.collect ? View.VISIBLE : View.GONE); go.setVisibility(a ? View.VISIBLE : View.GONE); set(go, Svc.running ? "정지" : "시작하고 게임 열기", Svc.running);
+        set(mix, Store.shuffle ? "판마다 임의 덱: 켜짐 (지금 " + Store.deck().size() + "장)" : "판마다 임의 덱: 꺼짐", Store.shuffle);
+        probe.setVisibility(Store.collect ? View.VISIBLE : View.GONE); go.setVisibility(a && !cut ? View.VISIBLE : View.GONE); set(go, Svc.running ? "정지" : "시작하고 게임 열기", Svc.running);
         for (int i = 0; i < 6; i++) set(gb[i], gb[i].getText().toString(), i - 1 == gf);
         set(auto, Store.auto ? "자동 진행: 켜짐" : "자동 진행: 꺼짐 (카드만 고름)", Store.auto);
         for (int i = 0; i < ob.length; i++) { ob[i].setVisibility(Store.auto ? View.VISIBLE : View.GONE); set(ob[i], i >= Flow.GRADE && i < Flow.RIFT ? Flow.NAMES[i] + (Store.opt[i] == 1 ? " 팔기" : "") : Flow.NAMES[i] + ": " + Flow.CHOICES[i][Store.opt[i]], i >= Flow.GRADE && i < Flow.RIFT && Store.opt[i] == 1 || i == Flow.SELL && Store.opt[i] == 1); }
         set(roll, Store.rerolls == 0 ? "무료 리롤: 안 함" : "무료 리롤: 항상 (키스톤 0g 포함)", Store.rerolls > 0);
         set(gold, Store.gold == 0 ? "골드 리롤: 안 함" : "골드 리롤: 한 판에 " + Store.GOLD[Store.gold] + "번까지", Store.gold > 0);
         set(ban, Store.ban ? "밴: 켜짐 (한 판에 일반 3번 · 키스톤 1번)" : "밴: 안 함", Store.ban);
-        help.setText("카드를 누르면 덱에 들어가요. ▲▼로 순서를 바꾸고 ✕로 빼요. 길게 누르면 금지. 덱에 없는 카드는 비슷한 순서로 보여요.");
-        set(touch, Store.touch ? "실제 터치: 켜짐" : "실제 터치: 꺼짐 (추천만 표시)", Store.touch);
+        help.setText(Store.shuffle ? "지금은 판마다 임의 덱으로 돌아요. 내 덱을 쓰려면 위에서 덱을 고르세요." : "카드를 누르면 덱에 들어가요. ▲▼ 순서, ✕ 빼기, 길게 누르면 금지. 덱에 없는 카드는 비슷한 순서로 보여요.");
+        bar(0, "리롤과 밴", (Store.rerolls > 0 ? "무료 · " : "") + (Store.ban ? "밴 · " : "") + (Store.gold > 0 ? "골드 " + Store.GOLD[Store.gold] + "번" : "골드 안 씀"));
+        bar(1, "자동 진행", Store.auto ? Flow.CHOICES[Flow.REPEAT][Store.opt[Flow.REPEAT]] : "꺼짐");
+        StringBuilder sg = new StringBuilder(); for (int i = 0; i < 6; i++) if (Store.opt[Flow.GRADE + i] == 1) sg.append(sg.length() > 0 ? "·" : "").append(Flow.NAMES[Flow.GRADE + i]);
+        bar(2, "장비 판매", Store.auto && Store.opt[Flow.SELL] == 1 ? (sg.length() == 0 ? "등급 안 고름" : sg + " " + Flow.CHOICES[Flow.TIER][Store.opt[Flow.TIER]]) : "안 함"); bar(3, "앱 관리", Up.name(this));
+        set(touch, Store.touch ? "실제 터치: 켜짐" : "실제 터치: 꺼짐 (고를 카드만 알려 줌)", Store.touch);
         set(blind, Store.blind ? "이름을 못 읽으면: 높은 등급 선택" : "이름을 못 읽으면: 누르지 않고 기다림", Store.blind);
         set(col, Store.collect ? "화면 수집: 켜짐 (터치 안 함)" : "화면 수집: 꺼짐", Store.collect);
         logs.setText(Store.tail(this, 25));

@@ -1,7 +1,7 @@
 {
- "code": 18,
- "name": "0.7.3",
- "file": "AutoFarmCard_v0.7.3.apk",
- "sha256": "c13cfd770a8bebe2097811daf81324e7116c1c930799b82ef63f2b8d9871ce98",
- "notes": "업데이트 뒤 멈추던 문제 수정: 겹친 접근성 연결 되살리기, 재시작 횟수 바로 세기"
+ "code": 19,
+ "name": "0.8.0",
+ "file": "AutoFarmCard_v0.8.0.apk",
+ "sha256": "0d9acb4ea7f438b3148085b39dce16f121867042a2bc947173fa69c19997efcc",
+ "notes": "화면 정리, 연결 끊김 안내, 접근성을 껐다 켜면 이어서 시작"
 }
