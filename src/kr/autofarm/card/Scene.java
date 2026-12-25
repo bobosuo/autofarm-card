@@ -96,6 +96,7 @@ final class Scene {
         if (near("wake")) { h.name = "wake"; return h; } // 보스 각성 창은 속도 버튼이 밝은 채로 뜬다
         if (orange() > .15 && near("x4")) { h.name = near("fast") ? "fast" : "fight"; return h; }
         // 위에 겹쳐 뜨는 창부터 본다.
+        { Hit q = find("gain", 4, 110, 60); if (!q.name.isEmpty()) { h.name = "gain"; h.x = 573; h.y = Math.max(20, q.y - 94); return h; } } // 상자에서 나온 장비 창. 설명 길이에 따라 높이가 달라진다
         for (String n : new String[]{"rift", "brew", "full", "sellok", "bulk", "shop", "town", "again", "cont", "warn", "x2", "last", "deep1", "deepn", "life", "altar", "orbit", "trial", "win", "clear", "prep", "prep2", "map", "camp"}) if (near(n)) { h.name = n; break; }
         if (h.name.equals("warn") && color(233, 660)[2] < 90 || h.name.equals("prep") && !green(320, 1170) || h.name.equals("prep2") && !green(250, 1165) || h.name.equals("clear") && !green(200, 1190) || h.name.equals("camp") && !green(180, 1234) || h.name.equals("cont") && !green(230, 683)
             || h.name.equals("brew") && (!green(170, 659) || !green(415, 1010)) || h.name.equals("rift") && !green(200, 795) || h.name.equals("full") && !green(400, 731) || h.name.equals("sellok") && (!green(400, 531) || !near("shop"))

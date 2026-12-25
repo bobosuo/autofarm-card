@@ -78,6 +78,7 @@ final class Flow {
             case "life": { int c = o[LIFE]; go(a, c % 2 == 0 ? 238 : 482, c < 2 ? 660 : 1018, CHOICES[LIFE][c]); break; }
             case "altar": { int c = o[ALTAR]; go(a, c == 0 || c == 2 ? 482 : 238, c == 0 || c == 3 ? 647 : 1000, CHOICES[ALTAR][c]); break; }
             case "orbit": { int c = o[ORBIT]; if (c == 0) go(a, 360, 1044, "거절"); else go(a, c == 1 ? 360 : c == 2 ? 480 : 235, c == 1 ? 948 : 600, CHOICES[ORBIT][c]); break; }
+            case "gain": go(a, h.x, h.y, "획득한 장비 창 닫기"); break;
             case "close": go(a, h.x, h.y, "닫기"); break;
             default: go(a, h.x, h.y, "거절");
         }
