@@ -1,7 +1,7 @@
 {
- "code": 25,
- "name": "0.9.0",
- "file": "AutoFarmCard_v0.9.0.apk",
- "sha256": "78462401bfe190e4ca470a8445afbaccbdf1d889fd5b13ac36a89d6d91844637",
- "notes": "업데이트 뒤 접근성 연결이 끊기던 문제를 앱이 스스로 막고 되살림"
+ "code": 26,
+ "name": "0.9.1",
+ "file": "AutoFarmCard_v0.9.1.apk",
+ "sha256": "7f061f40a486d3710791445a2244b2f93fdadc87a22c2e30bebd5b211d4a59b2",
+ "notes": "물약 실험실 창에서 고르기 추가 (처음 설정: 큰 병)"
 }
