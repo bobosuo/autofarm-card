@@ -1,7 +1,7 @@
 {
- "code": 17,
- "name": "0.7.2",
- "file": "AutoFarmCard_v0.7.2.apk",
- "sha256": "3dc75d5471c2bc06ca891a0e4d8dbe54277e81e10c057727ebbbaa0a71d71417",
- "notes": "밴을 다 쓴 뒤에도 무료·골드 리롤이 되게 고침"
+ "code": 18,
+ "name": "0.7.3",
+ "file": "AutoFarmCard_v0.7.3.apk",
+ "sha256": "c13cfd770a8bebe2097811daf81324e7116c1c930799b82ef63f2b8d9871ce98",
+ "notes": "업데이트 뒤 멈추던 문제 수정: 겹친 접근성 연결 되살리기, 재시작 횟수 바로 세기"
 }

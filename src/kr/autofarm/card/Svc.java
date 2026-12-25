@@ -25,7 +25,7 @@ public class Svc extends AccessibilityService {
     private volatile long gen; private Collect col = new Collect(); private Scene scene; private final Flow flow = new Flow(); private float[] prevT; private long moved; private boolean oddSaved, sizeSaid; private int runsSeen; private long beatAt, oddAt; private boolean fight, doubt; private int away; private long trust; private int[] buf = new int[0]; private volatile int lost;
 
     @Override protected void onServiceConnected() {
-        close(); // 업데이트 직후 두 번 연결될 때가 있어, 앞서 띄운 버튼과 작업을 먼저 치운다
+        remember(); close(); // 업데이트 직후 두 번 연결될 때가 있어, 앞서 띄운 버튼과 작업을 먼저 치운다
         Store.load(this); reader = new Reader(Store.atlas, Store.grades()); reader.setFree(Store.free); reader.setRoll(Store.roll); scene = new Scene(Store.scenes);
         ui = new Handler(Looper.getMainLooper()); th = new HandlerThread("card"); th.start(); work = new Handler(th.getLooper());
         live = this; running = false; status = "멈춤"; overlay(); Store.log(this, "서비스 연결 · 안드로이드 " + Build.VERSION.SDK_INT + " " + Build.MODEL + (linked() ? "" : " · 연결 끊김"));
@@ -36,9 +36,10 @@ public class Svc extends AccessibilityService {
     private void resume() {
         SharedPreferences p = Store.prefs(this); long now = System.currentTimeMillis(), gap = now - p.getLong("beat", 0);
         if (!p.getBoolean("on", false)) return;
-        long first = p.getLong("resumeAt", 0); int n = now - first > 1800000 ? 0 : p.getInt("resumes", 0);
-        if (gap > 900000 || gap < 0 || n >= 8) { p.edit().putBoolean("on", false).apply(); Store.log(this, "이어서 하지 않음 · 꺼진 지 " + gap / 1000 + "초 · 최근 재시작 " + n + "번"); return; }
-        p.edit().putInt("resumes", n + 1).putLong("resumeAt", n == 0 ? now : first).commit();
+        // 업데이트 직후에는 몇 초 사이에 여러 번 연결된다. 한 번 꺼진 것을 여러 번으로 세지 않는다.
+        long first = p.getLong("resumeAt", 0), last = p.getLong("resumeLast", 0); int n = now - first > 1800000 ? 0 : p.getInt("resumes", 0); boolean dup = n > 0 && now >= last && now - last < 20000;
+        if (gap > 900000 || gap < 0 || n >= 8 && !dup) { p.edit().putBoolean("on", false).apply(); Store.log(this, "이어서 하지 않음 · 꺼진 지 " + gap / 1000 + "초 · 최근 재시작 " + n + "번"); return; }
+        p.edit().putInt("resumes", dup ? n : n + 1).putLong("resumeAt", n == 0 ? now : first).putLong("resumeLast", dup ? last : now).commit();
         Store.log(this, "꺼져서 이어서 시작 · " + gap / 1000 + "초 전까지 실행"); front(true); start(p.getInt("onRuns", 0), p.getInt("onPicks", 0));
     }
     private synchronized void beat(boolean on) { if (on && !running) return; beatAt = SystemClock.uptimeMillis(); Store.prefs(this).edit().putBoolean("on", on).putLong("beat", System.currentTimeMillis()).putInt("onRuns", flow.runs).putInt("onPicks", brain.picks).putInt("onGold", brain.goldUsed).putInt("onBan", brain.banUsed).putInt("onKeyBan", brain.keyBanUsed).apply(); }
@@ -112,7 +113,7 @@ public class Svc extends AccessibilityService {
 
     // ---- 판독 반복 ----
     private void loop(long g) {
-        if (!running || g != gen) return; long t = SystemClock.uptimeMillis(); if (t - beatAt > 15000 && !Store.collect) beat(true);
+        if (!running || g != gen) return; if (!linked()) relink(); long t = SystemClock.uptimeMillis(); if (t - beatAt > 15000 && !Store.collect) beat(true);
         String p = front();
         doubt = false;
         if (!p.isEmpty() && !p.equals(GAME) && t > trust) {
@@ -162,6 +163,21 @@ public class Svc extends AccessibilityService {
             startForeground(2, b.setSmallIcon(R.drawable.ic).setContentTitle("오토팜 카드 실행 중").setContentIntent(PendingIntent.getActivity(this, 0, new Intent(this, Main.class), PendingIntent.FLAG_IMMUTABLE)).setOngoing(true).build());
             Store.log(this, "앱 유지 켬");
         } catch (RuntimeException e) { Store.log(this, "앱 유지 실패 " + e); }
+    }
+    /** 업데이트 뒤 접근성 연결이 겹치면, 그중 하나가 끊길 때 살아 있는 연결 번호까지 잃는다. 번호를 적어 두었다가 되살린다. 안 되면 앱을 다시 띄우는 방법으로 넘어간다. */
+    private final java.util.LinkedHashSet<Integer> links = new java.util.LinkedHashSet<>(); private long relinkAt; private boolean linkBad;
+    private static java.lang.reflect.Field link() throws ReflectiveOperationException { java.lang.reflect.Field f = AccessibilityService.class.getDeclaredField("mConnectionId"); f.setAccessible(true); return f; }
+    private void remember() { try { synchronized (links) { links.add(link().getInt(this)); } } catch (ReflectiveOperationException | RuntimeException e) { linkBad = true; Store.log(this, "연결 번호를 읽지 못함 " + e); } }
+    private boolean relink() {
+        long t = SystemClock.uptimeMillis(); if (linkBad || relinkAt > 0 && t - relinkAt < 1000) return false; relinkAt = t;
+        synchronized (links) {
+            try {
+                java.lang.reflect.Field f = link(); int old = f.getInt(this); java.util.List<Integer> l = new java.util.ArrayList<>(links); java.util.Collections.reverse(l);
+                for (int id : l) { f.setInt(this, id); if (linked()) { Store.log(this, "끊긴 연결을 되살림 " + old + " → " + id + " " + l); lost = 0; return true; } }
+                f.setInt(this, old); Store.log(this, "살아 있는 연결 없음 " + l);
+            } catch (ReflectiveOperationException | RuntimeException e) { linkBad = true; Store.log(this, "연결 되살리기 실패 " + e); }
+        }
+        return false;
     }
     private boolean linked() { try { return getServiceInfo() != null; } catch (RuntimeException e) { return false; } }
     /** 접근성 연결이 끊긴 채 켜져 있으면 앱을 다시 띄운다. 안드로이드가 새로 연결해 주고, 하던 판은 이어서 한다. 30분에 세 번까지만 한다. */
