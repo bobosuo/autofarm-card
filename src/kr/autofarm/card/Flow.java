@@ -74,7 +74,7 @@ final class Flow {
             case "win":
                 if (!counted) { counted = true; runs++; a.shot = true; }
                 if (o[REPEAT] == 1 || o[REPEAT] == 2 && runs >= 3) { Act z = stop(a, runs + "판 완료 · 멈춤"); z.shot = true; return z; }
-                if (cur != o[STAGE]) go(a, 531, 1194, Stages.NAMES[o[STAGE]] + "로 가려고 로비로"); else go(a, 190, 1194, "다시 플레이"); break;
+                if (cur != o[STAGE]) go(a, h.x > 212 ? 485 : 531, 1194, Stages.NAMES[o[STAGE]] + "로 가려고 로비로"); else go(a, h.x, 1194, "다시 플레이"); break;
             case "life": { int c = o[LIFE]; go(a, c % 2 == 0 ? 238 : 482, c < 2 ? 660 : 1018, CHOICES[LIFE][c]); break; }
             case "altar": { int c = o[ALTAR]; go(a, c == 0 || c == 2 ? 482 : 238, c == 0 || c == 3 ? 647 : 1000, CHOICES[ALTAR][c]); break; }
             case "orbit": { int c = o[ORBIT]; if (c == 0) go(a, 360, 1044, "거절"); else go(a, c == 1 ? 360 : c == 2 ? 480 : 235, c == 1 ? 948 : 600, CHOICES[ORBIT][c]); break; }

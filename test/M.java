@@ -21,7 +21,8 @@ public class M {
     // 출정 창: 다른 스테이지면 닫고, 맞으면 출정. 판이 끝나면 같은 곳은 다시 플레이, 바뀌었으면 로비로
     Flow f=new Flow(); int[] op=Flow.DEFAULT.clone(); op[Flow.STAGE]=Arrays.asList(Stages.NAMES).indexOf("4-1"); s.set(G.img("1798165102843"),720,1280); Flow.Act a=run(f,s,op,0); ck("다른 스테이지 창은 닫음 "+a.why+" "+a.x+","+a.y,a.tap&&a.x==601&&a.y==16&&f.cur==-1);
     op[Flow.STAGE]=Arrays.asList(Stages.NAMES).indexOf("1-3B"); a=run(f,s,op,20000); ck("맞는 창은 출정 "+a.why,a.tap&&a.y==1160&&f.cur==op[Flow.STAGE]);
-    s.set(G.img("1798164909725"),720,1280); a=run(f,s,op,60000); ck("같은 스테이지면 "+a.why,a.tap&&a.x==190); op[Flow.STAGE]=0; a=run(f,s,op,90000); ck("바꿨으면 "+a.why,a.tap&&a.x==531);
+    s.set(G.img("1798164909725"),720,1280); a=run(f,s,op,60000); ck("같은 스테이지면 "+a.why+" "+a.x,a.tap&&Math.abs(a.x-190)<6); op[Flow.STAGE]=0; a=run(f,s,op,90000); ck("바꿨으면 "+a.why,a.tap&&a.x==531);
+    { Flow g=new Flow(); int[] q=Flow.DEFAULT.clone(); s.set(G.img("1798173068483"),720,1280); Flow.Act c=run(g,s,q,0); ck("버튼 두 개짜리 승리 화면: "+c.why+" "+c.x,c.tap&&Math.abs(c.x-485)<6); g=new Flow(); g.cur=q[Flow.STAGE]; c=run(g,s,q,0); ck("버튼 두 개짜리 승리 화면: "+c.why+" "+c.x,c.tap&&Math.abs(c.x-232)<6); }
     s.set(G.img("1798165165073"),720,1280); op[Flow.STAGE]=6; a=run(f,s,op,120000); ck("보스 스테이지 "+a.why,a.tap&&a.y==1160);
     System.out.println("실패 "+bad); }
   static Flow.Act run(Flow f,Scene s,int[] op,long t0){ Flow.Act a=null; for(int i=0;i<14;i++){ a=f.step(s,s.read(),op,t0+i*380); if(a!=null&&(a.tap||a.stop))return a; } return a; }
