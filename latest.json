@@ -1,7 +1,7 @@
 {
- "code": 16,
- "name": "0.7.1",
- "file": "AutoFarmCard_v0.7.1.apk",
- "sha256": "0e76930308b349910067e10d4ef4270f850abbb4e3b07fa772c76175919f0df0",
- "notes": "밴 사용: 덱과 먼 카드만 나올 때 한 판에 일반 3번, 키스톤 1번"
+ "code": 17,
+ "name": "0.7.2",
+ "file": "AutoFarmCard_v0.7.2.apk",
+ "sha256": "3dc75d5471c2bc06ca891a0e4d8dbe54277e81e10c057727ebbbaa0a71d71417",
+ "notes": "밴을 다 쓴 뒤에도 무료·골드 리롤이 되게 고침"
 }
