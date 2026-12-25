@@ -2,18 +2,19 @@ package kr.autofarm.card;
 
 /** 카드 선택창이 아닌 화면에서 무엇을 누를지 정한다. 골드나 맥주를 쓰는 버튼은 사용자가 고른 경우에만 누른다. */
 final class Flow {
-    static final int REPEAT = 0, DEEP = 1, TRIAL = 2, ECHO = 3, ALTAR = 4, LIFE = 5, ORBIT = 6, FAST = 7, SELL = 8, TIER = 9, KEEP = 10, GRADE = 11, RIFT = 17, ODD = 18, SEAL = 19, BREW = 20; // GRADE부터 여섯 개가 등급별 판매 여부
-    static final int[] DEFAULT = {0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0};
-    static final String[] NAMES = {"한 판이 끝나면", "일반 10층 이후", "깊은 층의 시련", "잔향 교환", "환원의 제단", "생명 공양 제단", "예언 궤도", "빨리감기", "장비가 가득 차면", "팔 장비 티어", "같은 장비 남길 개수", "Normal", "Magic", "Rare", "Epic", "Legendary", "Unique", "균열 압축 장치", "처음 보는 창", "봉인 해제", "특수 물약 공방"};
+    static final int REPEAT = 0, DEEP = 1, TRIAL = 2, ECHO = 3, ALTAR = 4, LIFE = 5, ORBIT = 6, FAST = 7, SELL = 8, TIER = 9, KEEP = 10, GRADE = 11, RIFT = 17, ODD = 18, SEAL = 19, BREW = 20, STAGE = 21; // GRADE부터 여섯 개가 등급별 판매 여부
+    static final int[] DEFAULT = {0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, Stages.HOME};
+    static final String[] NAMES = {"한 판이 끝나면", "일반 10층 이후", "깊은 층의 시련", "잔향 교환", "환원의 제단", "생명 공양 제단", "예언 궤도", "빨리감기", "장비가 가득 차면", "팔 장비 티어", "같은 장비 남길 개수", "Normal", "Magic", "Rare", "Epic", "Legendary", "Unique", "균열 압축 장치", "처음 보는 창", "봉인 해제", "특수 물약 공방", "스테이지"};
     static final String[][] CHOICES = {{"다시 플레이", "멈추기", "3판만 하고 멈추기"}, {"심층 10층까지", "보상 받고 탈출"}, {"강적의 길", "들끓는 길", "균형의 길"}, {"EXP", "골드", "에픽 장비상자", "직접 고르게 멈추기"},
         {"능력 선납", "빈 병의 약속 (물약 소진)", "생명 선납", "황금 환급 (골드 사용)"}, {"공양하지 않음", "최대 체력 10%", "최대 체력 15%", "최대 체력 25%"}, {"거절", "안전 궤도", "보상 궤도", "위험 궤도"}, {"켜기", "끄기"},
-        {"멈추기", "팔고 계속"}, {"T1", "T1~T2", "T1~T3", "T1~T4", "T1~T5", "T1~T6", "T1~T7", "T1~T8", "T1~T9", "T1~T10"}, {"0개", "1개", "2개", "3개"}, {"-", "팔기"}, {"-", "팔기"}, {"-", "팔기"}, {"-", "팔기"}, {"-", "팔기"}, {"-", "팔기"}, {"그대로 둔다", "압축 시작 (상자 줄고 균열 보상)"}, {"30초 뒤 회색 버튼 누르기", "누르지 않고 기다리기"}, {"도망친다", "봉인 풀기 (위험)"}, {"봉인 추출 (능력치 +15%)", "즉시 충전", "경량 용기", "회복 촉매"}};
+        {"멈추기", "팔고 계속"}, {"T1", "T1~T2", "T1~T3", "T1~T4", "T1~T5", "T1~T6", "T1~T7", "T1~T8", "T1~T9", "T1~T10"}, {"0개", "1개", "2개", "3개"}, {"-", "팔기"}, {"-", "팔기"}, {"-", "팔기"}, {"-", "팔기"}, {"-", "팔기"}, {"-", "팔기"}, {"그대로 둔다", "압축 시작 (상자 줄고 균열 보상)"}, {"30초 뒤 회색 버튼 누르기", "누르지 않고 기다리기"}, {"도망친다", "봉인 풀기 (위험)"}, {"봉인 추출 (능력치 +15%)", "즉시 충전", "경량 용기", "회복 촉매"}, Stages.NAMES};
     static final class Act { boolean tap, fast, stop, shot, drag; int x, y, y2; String why = ""; }
 
-    private String last = ""; private int seen, taps, gray; private int drags; private long at = -100000, fastAt = -100000; int runs; private boolean counted;
+    private String last = ""; private int seen, taps, gray; private int drags, lastOff, lost, wrong, opened = -1; int cur = -1; // cur: 지금 도는 스테이지, 모르면 -1
+    private long at = -100000, fastAt = -100000; int runs; private boolean counted;
     // 장비 판매: 0 안 함, 1 조건 고르기, 2 고른 장비 팔기, 3 판매 확인, 4 팔았음
     private int sell, sellRun = -1, tries, lastTap = -1, unsure; private long sellAt;
-    void reset() { last = ""; seen = taps = gray = 0; at = fastAt = -100000; runs = 0; counted = false; sell = tries = unsure = 0; sellRun = lastTap = -1; }
+    void reset() { last = ""; seen = taps = gray = 0; at = fastAt = -100000; runs = 0; counted = false; sell = tries = unsure = 0; sellRun = lastTap = -1; drags = lost = wrong = 0; opened = cur = -1; }
 
     /** 카드 판단으로 넘겨야 하면 null */
     Act step(Scene s, Scene.Hit h, int[] o, long now) {
@@ -49,12 +50,12 @@ final class Flow {
             case "town": sell = 0; go(a, 359, 1022, "지도로 돌아가기"); break;
             case "cont": go(a, 359, 683, "하던 모험 이어하기"); break;
             case "camp": go(a, 359, 1234, "모험가로 출발"); break;
-            case "map":
-                if (h.x == 0) { // 6-1이 안 보이면 지도를 천천히 민다. 6지역이 맨 위쪽이라 먼저 아래로 조금 찾고, 없으면 위로 올라간다.
-                    if (seen < 3 || now - at < 2600) return say(a, "6-1 찾는 중"); if (drags >= 20) return say(a, "6-1이 보이게 지도를 옮겨 주세요");
-                    a.drag = true; a.x = 250; a.y = drags < 4 ? 700 : 430; a.y2 = drags < 4 ? 500 : 700; drags++; at = now; return say(a, "6-1 찾는 중"); }
-                drags = 0; go(a, h.x, h.y - 45, "6-1 열기"); break;
-            case "prep": if (!s.freeBeer()) return stop(a, "맥주가 무한이 아니라 출정하지 않고 멈춤"); go(a, 250, 1160, "일반 출정"); break;
+            case "map": return map(s, a, o[STAGE], now);
+            case "prep": case "prep2": {
+                int is = s.title(), want = o[STAGE]; boolean boss = n.equals("prep2");
+                if (is < 0 && seen < 8) return say(a, "스테이지 확인 중");
+                if (is >= 0 ? is != want : opened != want) { if (wrong >= 4) return stop(a, "스테이지를 맞추지 못해 멈춤"); go(a, 601, 16, "다른 스테이지라 닫기"); break; }
+                if (!s.freeBeer(boss)) return stop(a, "맥주가 무한이 아니라 출정하지 않고 멈춤"); wrong = 0; cur = want; go(a, 250, 1160, Stages.NAMES[want] + (boss ? " 출정" : " 일반 출정")); break; }
             case "trial": { int c = o[TRIAL]; go(a, c == 0 ? 528 : c == 1 ? 190 : 359, 530, CHOICES[TRIAL][c]); break; }
             case "deep1": if (o[DEEP] == 0) go(a, 228, 870, "심층 도전"); else go(a, 490, 870, "보상 받고 탈출"); break;
             case "warn": go(a, 233, 691, "심층 진입"); break;
@@ -70,7 +71,7 @@ final class Flow {
             case "win":
                 if (!counted) { counted = true; runs++; a.shot = true; }
                 if (o[REPEAT] == 1 || o[REPEAT] == 2 && runs >= 3) { Act z = stop(a, runs + "판 완료 · 멈춤"); z.shot = true; return z; }
-                go(a, 190, 1194, "다시 플레이"); break;
+                if (cur != o[STAGE]) go(a, 531, 1194, Stages.NAMES[o[STAGE]] + "로 가려고 로비로"); else go(a, 190, 1194, "다시 플레이"); break;
             case "life": { int c = o[LIFE]; go(a, c % 2 == 0 ? 238 : 482, c < 2 ? 660 : 1018, CHOICES[LIFE][c]); break; }
             case "altar": { int c = o[ALTAR]; go(a, c == 0 || c == 2 ? 482 : 238, c == 0 || c == 3 ? 647 : 1000, CHOICES[ALTAR][c]); break; }
             case "orbit": { int c = o[ORBIT]; if (c == 0) go(a, 360, 1044, "거절"); else go(a, c == 1 ? 360 : c == 2 ? 480 : 235, c == 1 ? 948 : 600, CHOICES[ORBIT][c]); break; }
@@ -79,7 +80,25 @@ final class Flow {
         }
         // 누른 뒤 화면이 바뀔 시간을 준다. 여러 번 눌러도 그대로면 천천히 다시 시도한다.
         if (now - at < (taps >= 5 ? 10000 : 1700)) { a.tap = false; a.why += " 확인 중"; return a; }
-        at = now; if (++taps == 5) a.shot = true; return a;
+        at = now; if (n.startsWith("prep") && a.y == 16) wrong++; if (++taps == 5) a.shot = true; return a;
+    }
+    /** 지도에서 고른 스테이지가 보일 때까지 밀고, 지도가 멈춘 것을 확인한 뒤 연다. */
+    private Act map(Scene s, Act a, int want, long now) {
+        String name = Stages.NAMES[want]; if (now - at < 1700) return say(a, name + " 찾는 중");
+        int off = s.where(); boolean still = off != Integer.MIN_VALUE && Math.abs(off - lastOff) <= 3; lastOff = off;
+        if (off == Integer.MIN_VALUE) { // 이름표를 못 알아보면 조금 밀어 본다
+            if (++lost < 12) return say(a, "지도 확인 중"); lost = 0; if (++drags > 30) return stop(a, "지도를 알아보지 못해 멈춤");
+            a.drag = true; a.x = 250; a.y = drags % 12 < 6 ? 440 : 700; a.y2 = drags % 12 < 6 ? 640 : 500; at = now; return say(a, "지도 확인 중");
+        }
+        lost = 0; if (!still) return say(a, name + " 찾는 중");
+        int x = s.stages.x(want), y = s.stages.y(want) - 45 - off; // 이름표 위의 입구를 누른다
+        if (y >= 172 && y <= 742) {
+            if (++taps > 6) return stop(a, name + "이(가) 열리지 않아 멈춤 · 아직 못 가는 곳인지 봐 주세요");
+            opened = want; at = now; a.shot = taps == 5; go(a, x, y, name + " 열기"); return a;
+        }
+        if (++drags > 30) return stop(a, "지도에서 " + name + "을(를) 찾지 못해 멈춤");
+        int d = y - 455, len = Math.max(40, Math.min(260, Math.abs(d) * 6 / 10)); a.drag = true; a.x = 250; a.y = d > 0 ? 700 : 440; a.y2 = d > 0 ? 700 - len : 440 + len; at = now;
+        return say(a, name + " 찾는 중");
     }
     /** 일괄 판매 창의 버튼을 설정과 똑같이 맞춘다. 한 번에 하나씩 누르고, 전부 맞는 것을 확인한 뒤에만 고른다. */
     private Act pick(Scene s, Act a, int[] o, long now) {

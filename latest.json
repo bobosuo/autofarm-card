@@ -1,7 +1,7 @@
 {
- "code": 19,
- "name": "0.8.0",
- "file": "AutoFarmCard_v0.8.0.apk",
- "sha256": "0d9acb4ea7f438b3148085b39dce16f121867042a2bc947173fa69c19997efcc",
- "notes": "화면 정리, 연결 끊김 안내, 접근성을 껐다 켜면 이어서 시작"
+ "code": 20,
+ "name": "0.8.1",
+ "file": "AutoFarmCard_v0.8.1.apk",
+ "sha256": "6717478baae61b94ad8b804baea5c1100af7dcfea85cc482e046a2d45cb34e00",
+ "notes": "스테이지 고르기 (1-1부터 6-5까지)"
 }

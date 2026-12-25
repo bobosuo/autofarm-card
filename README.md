@@ -10,4 +10,4 @@
 `build.sh`는 안드로이드 build-tools 35와 platform 35, 서명 키 `key.jks`와 비밀번호 파일 `key.pass`가 필요합니다. 키와 비밀번호는 저장소에 없습니다.
 
 ## 소스
-`Reader` 카드 이름 판독 · `Brain` 카드 선택, 리롤, 밴 · `Deck` 덱 비슷함 점수 · `Scene` 창 인식 · `Flow` 자동 진행과 장비 판매 · `Svc` 접근성과 터치 · `Up` 업데이트 · `Store` 설정과 기록 · `Main` 화면
+`Reader` 카드 이름 판독 · `Brain` 카드 선택, 리롤, 밴 · `Deck` 덱 비슷함 점수 · `Scene` 창 인식 · `Stages` 스테이지 지도와 자리 찾기 · `Flow` 자동 진행과 장비 판매 · `Svc` 접근성과 터치 · `Up` 업데이트 · `Store` 설정과 기록 · `Main` 화면

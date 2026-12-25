@@ -7,7 +7,7 @@ public class G {
   static final String FULL="1798123907756",SHOP="1798124425845",SEL="1798124571481",OK="1798124589052",SOLD="1798124604759",TOWN="1798124626094",MAP="1798108573962";
   static void sw(int[] p,int x,int y,int w){ // 버튼 켜짐과 꺼짐을 바꾼다: 좌우로 뒤집기
     for(int j=y-14;j<=y+14;j++){ for(int a=x-w-6,b=x+w+6;a<b;a++,b--){ int t=p[j*720+a]; p[j*720+a]=p[j*720+b]; p[j*720+b]=t; } } }
-  public static void main(String[] z) throws Exception { Scene s=new Scene(Files.readAllBytes(Paths.get("assets/scenes.bin"))); int bad=0; Random r=new Random(5);
+  public static void main(String[] z) throws Exception { Scene s=new Scene(Files.readAllBytes(Paths.get("assets/scenes.bin"))); s.stages=new Stages(Files.readAllBytes(Paths.get("assets/map.bin"))); int bad=0; Random r=new Random(5);
     for(int n=0;n<40;n++){ Flow f=new Flow(); int[] o=Flow.DEFAULT.clone(); o[Flow.SELL]=1; if(n>0){ o[Flow.TIER]=r.nextInt(10); o[Flow.KEEP]=r.nextInt(4); for(int i=0;i<6;i++)o[Flow.GRADE+i]=r.nextInt(2); o[Flow.GRADE+r.nextInt(6)]=1; }
       boolean[] on={true,true,true,false,true,true,true,false,false,false,true,true,true,true,true,true,false,false,false,false}; if(n>1)for(int i=0;i<20;i++)on[i]=r.nextBoolean(); int keep=n>1?r.nextInt(4):3; String st="full"; StringBuilder log=new StringBuilder(); boolean confirmed=false; long t=0; String end="시간 초과"; int still=n%5==4?1:0;
       for(int i=0;i<400;i++,t+=380){ int[] p;

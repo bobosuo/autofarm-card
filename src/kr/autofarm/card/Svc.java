@@ -26,7 +26,7 @@ public class Svc extends AccessibilityService {
 
     @Override protected void onServiceConnected() {
         close(); // 업데이트 직후 두 번 연결될 때가 있어, 앞서 띄운 버튼과 작업을 먼저 치운다
-        Store.load(this); reader = new Reader(Store.atlas, Store.grades()); reader.setFree(Store.free); reader.setRoll(Store.roll); scene = new Scene(Store.scenes);
+        Store.load(this); reader = new Reader(Store.atlas, Store.grades()); reader.setFree(Store.free); reader.setRoll(Store.roll); scene = new Scene(Store.scenes); scene.stages = new Stages(Store.map);
         ui = new Handler(Looper.getMainLooper()); th = new HandlerThread("card"); th.start(); work = new Handler(th.getLooper());
         live = this; running = false; status = "멈춤"; overlay(); Store.log(this, "서비스 연결 · 안드로이드 " + Build.VERSION.SDK_INT + " " + Build.MODEL + (linked() ? "" : " · 연결 끊김"));
         if (Build.VERSION.SDK_INT >= 33) setCacheEnabled(false);
@@ -45,7 +45,7 @@ public class Svc extends AccessibilityService {
         p.edit().putInt("resumes", dup ? n : n + 1).putLong("resumeAt", n == 0 ? now : first).putLong("resumeLast", dup ? last : now).commit();
         Store.log(this, "꺼져서 이어서 시작 · " + gap / 1000 + "초 전까지 실행"); front(true); start(p.getInt("onRuns", 0), p.getInt("onPicks", 0));
     }
-    private synchronized void beat(boolean on) { if (on && !running) return; beatAt = SystemClock.uptimeMillis(); Store.prefs(this).edit().putBoolean("on", on).putLong("beat", System.currentTimeMillis()).putInt("onRuns", flow.runs).putInt("onPicks", brain.picks).putInt("onGold", brain.goldUsed).putInt("onBan", brain.banUsed).putInt("onKeyBan", brain.keyBanUsed).apply(); }
+    private synchronized void beat(boolean on) { if (on && !running) return; beatAt = SystemClock.uptimeMillis(); Store.prefs(this).edit().putBoolean("on", on).putLong("beat", System.currentTimeMillis()).putInt("onRuns", flow.runs).putInt("onPicks", brain.picks).putInt("onGold", brain.goldUsed).putInt("onBan", brain.banUsed).putInt("onKeyBan", brain.keyBanUsed).putInt("onStage", flow.cur).apply(); }
     @Override public void onAccessibilityEvent(AccessibilityEvent e) {
         CharSequence p = e.getPackageName(); if (p != null && !p.toString().equals("com.android.systemui")) lastPkg = p.toString();
     }
@@ -109,8 +109,8 @@ public class Svc extends AccessibilityService {
     }
     private void start(int runs, int picks) {
         long g = ++gen; running = true; shotFails = 0;
-        Store.log(this, "시작 · " + Store.deckName() + " " + Store.names() + " · 무료 리롤 " + (Store.rerolls > 0 ? "항상" : "끔") + " · 골드 리롤 " + Store.GOLD[Store.gold] + " · 자동 " + (Store.auto ? java.util.Arrays.toString(Store.opt) : "끔") + (Store.collect ? " · 화면 수집" : " · 터치 " + (Store.touch ? "켬" : "끔")) + " · 화면 " + (Cap.on() ? "공유" : "접근성"));
-        work.post(() -> { if (g != gen) return; brain.reset(); brain.picks = picks; if (runs + picks > 0) { SharedPreferences o = Store.prefs(this); brain.goldUsed = o.getInt("onGold", 0); brain.banUsed = o.getInt("onBan", 0); brain.keyBanUsed = o.getInt("onKeyBan", 0); } flow.reset(); flow.runs = runsSeen = runs; if (!Store.collect) beat(true); lost = 0; prevT = null; oddSaved = sizeSaid = false; moved = SystemClock.uptimeMillis(); col = new Collect(); loop(g); }); say("게임 화면 확인 중");
+        Store.log(this, "시작 · " + Store.deckName() + " " + Store.names() + " · 무료 리롤 " + (Store.rerolls > 0 ? "항상" : "끔") + " · 골드 리롤 " + Store.GOLD[Store.gold] + " · 자동 " + (Store.auto ? java.util.Arrays.toString(Store.opt) : "끔") + (Store.collect ? " · 화면 수집" : " · 터치 " + (Store.touch ? "켬" : "끔")) + " · 스테이지 " + Stages.NAMES[Store.opt[Flow.STAGE]] + " · 화면 " + (Cap.on() ? "공유" : "접근성"));
+        work.post(() -> { if (g != gen) return; brain.reset(); brain.picks = picks; if (runs + picks > 0) { SharedPreferences o = Store.prefs(this); brain.goldUsed = o.getInt("onGold", 0); brain.banUsed = o.getInt("onBan", 0); brain.keyBanUsed = o.getInt("onKeyBan", 0); } flow.reset(); flow.runs = runsSeen = runs; if (runs + picks > 0) flow.cur = Store.prefs(this).getInt("onStage", -1); if (!Store.collect) beat(true); lost = 0; prevT = null; oddSaved = sizeSaid = false; moved = SystemClock.uptimeMillis(); col = new Collect(); loop(g); }); say("게임 화면 확인 중");
     }
     /** 연결이 끊겨 더 할 수 없다. 접근성을 껐다 켜면 하던 판부터 이어서 한다. */
     private void cut() { halt("접근성을 껐다 켜 주세요"); Store.prefs(this).edit().putBoolean("wait", true).commit(); ui.post(() -> Toast.makeText(this, "접근성에서 오토팜 카드를 껐다 켜 주세요. 켜면 이어서 시작해요.", Toast.LENGTH_LONG).show()); }
@@ -201,7 +201,7 @@ public class Svc extends AccessibilityService {
                         moved = now; oddSaved = false; prevT = null;
                         if (w.shot) Store.shot(this, f.px, f.w, f.h, "flow", 60, 80);
                         if (flow.runs > runsSeen) {
-                            runsSeen = flow.runs; Store.log(this, flow.runs + "판 끝 · " + Store.deckName() + " · 카드 " + brain.picks + "장 · 골드 리롤 " + brain.goldUsed + "번 · 밴 " + brain.banUsed + "+" + brain.keyBanUsed + "번"); brain.reset();
+                            runsSeen = flow.runs; Store.log(this, flow.runs + "판 끝 · " + (flow.cur < 0 ? "" : Stages.NAMES[flow.cur] + " · ") + Store.deckName() + " · 카드 " + brain.picks + "장 · 골드 리롤 " + brain.goldUsed + "번 · 밴 " + brain.banUsed + "+" + brain.keyBanUsed + "번"); brain.reset();
                             if (Store.shuffle && !w.stop) Store.refill(this);
                         }
                         if (w.stop) { halt(w.why); return; }

@@ -25,6 +25,7 @@ public class Main extends Activity {
         state = text("", 14, DIM, false); state.setPadding(0, px(2), 0, 0); head.addView(state);
         acc = button(v -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))); head.addView(acc);
         go = button(v -> { Svc s = Svc.live; if (s == null) return; boolean on = Svc.running; s.toggle(); if (!on && Svc.running) { Intent i = getPackageManager().getLaunchIntentForPackage(Svc.GAME); if (i != null) startActivity(i); } sync(); }); go.setMinHeight(px(56)); go.setTextSize(16); head.addView(go);
+        ob[Flow.STAGE] = button(v -> stage()); head.addView(ob[Flow.STAGE]);
 
         LinearLayout f = fold(head, 0); // 리롤과 밴
         roll = button(v -> { Store.rerolls = Store.rerolls > 0 ? 0 : 5; Store.save(this); sync(); }); f.addView(roll);
@@ -35,7 +36,7 @@ public class Main extends Activity {
         f = fold(head, 1); // 자동 진행
         auto = button(v -> { Store.auto = !Store.auto; Store.save(this); sync(); }); f.addView(auto);
         LinearLayout sell = fold(head, 2); sell.addView(text("고른 등급과 티어의 장비를 판매처에서 한꺼번에 팔아요. 판 장비는 되돌릴 수 없어요.", 12, DIM, false));
-        for (int i = 0; i < ob.length; i++) { int k = i; ob[i] = button(v -> option(k));
+        for (int i = 0; i < ob.length; i++) { if (i == Flow.STAGE) continue; int k = i; ob[i] = button(v -> option(k));
             if (i < Flow.SELL || i > Flow.GRADE + 5) { f.addView(ob[i]); continue; }
             if (i < Flow.GRADE) { sell.addView(ob[i]); continue; }
             if (i == Flow.GRADE || i == Flow.GRADE + 3) { gr = new LinearLayout(this); sell.addView(gr); }
@@ -98,6 +99,15 @@ public class Main extends Activity {
         head.addView(fh[i]); head.addView(fb[i]); return fb[i];
     }
     private void bar(int i, String name, String now) { boolean o = fb[i].getVisibility() == View.VISIBLE; SpannableString s = new SpannableString((o ? "▾ " : "▸ ") + name + "   " + now); int n = name.length() + 2; s.setSpan(new android.text.style.ForegroundColorSpan(DIM), n, s.length(), 0); s.setSpan(new android.text.style.RelativeSizeSpan(.86f), n, s.length(), 0); s.setSpan(new android.text.style.StyleSpan(Typeface.NORMAL), n, s.length(), 0); fh[i].setText(s); }
+    /** 스테이지를 지역별로 늘어놓고 하나를 고른다. */
+    private void stage() {
+        LinearLayout l = col(), r = null; l.setPadding(px(14), px(8), px(14), px(8)); AlertDialog[] d = new AlertDialog[1]; char zone = 0;
+        l.addView(text(Svc.running ? "지금 판이 끝나면 고른 곳으로 옮겨요." : "시작하면 지도에서 찾아가요.", 13, 0xFF55636E, false));
+        for (int i = 0; i < Stages.NAMES.length; i++) { int k = i; String n = Stages.NAMES[i]; if (n.charAt(0) != zone || r.getChildCount() == 4) { zone = n.charAt(0); r = new LinearLayout(this); l.addView(r); }
+            TextView b = button(v -> { Store.opt[Flow.STAGE] = k; Store.save(this); sync(); d[0].dismiss(); }); set(b, n, k == Store.opt[Flow.STAGE]);
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1); p.setMargins(px(3), px(6), px(3), 0); r.addView(b, p); if (i + 1 == Stages.NAMES.length || Stages.NAMES[i + 1].charAt(0) != zone) while (r.getChildCount() < 4) r.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1)); }
+        ScrollView s = new ScrollView(this); s.addView(l); d[0] = new AlertDialog.Builder(this).setTitle("스테이지 고르기").setView(s).setNegativeButton("닫기", null).show();
+    }
     private void option(int k) {
         int to = (Store.opt[k] + 1) % Flow.CHOICES[k].length; Runnable r = () -> { Store.opt[k] = to; Store.save(this); sync(); };
         if (k < Flow.GRADE + 3 || k > Flow.GRADE + 5 || to == 0) { r.run(); return; } // 에픽 이상은 한 번 더 묻는다

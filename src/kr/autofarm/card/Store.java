@@ -15,7 +15,7 @@ final class Store {
     static final String[] DECKS = {"덱 1", "덱 2", "덱 3", "시험 덱"}, GRADES = {"일반", "매직", "에픽", "전설", "키스톤"};
     static final class Card { int id, grade; String name, role, tag; Deck.Info info = new Deck.Info(); }
     static final Card[] CARDS = new Card[227];
-    static byte[] atlas, free, scenes; static volatile boolean auto = true; static final int[] opt = new int[Flow.NAMES.length];
+    static byte[] atlas, free, scenes, map; static volatile boolean auto = true; static final int[] opt = new int[Flow.NAMES.length];
     static volatile int rerolls, gold; /** 한 판 골드 리롤 횟수 */ static final int[] GOLD = {0, 5, 10, 30}; static byte[] roll;
     static final List<List<Integer>> decks = new ArrayList<>(); static { for (int i = 0; i < 4; i++) decks.add(new java.util.concurrent.CopyOnWriteArrayList<Integer>()); }
     static volatile int cur; /** 판마다 임의 덱으로 바꾸는 시험 방식 */ static volatile boolean shuffle; private static final Set<Integer> used = new HashSet<>();
@@ -24,7 +24,7 @@ final class Store {
 
     static synchronized void load(Context c) {
         if (atlas == null) try {
-            byte[] at = all(c.getAssets().open("atlas.bin")); free = all(c.getAssets().open("free.bin")); roll = all(c.getAssets().open("roll.bin")); scenes = all(c.getAssets().open("scenes.bin"));
+            byte[] at = all(c.getAssets().open("atlas.bin")); free = all(c.getAssets().open("free.bin")); roll = all(c.getAssets().open("roll.bin")); scenes = all(c.getAssets().open("scenes.bin")); map = all(c.getAssets().open("map.bin"));
             for (String l : new String(all(c.getAssets().open("cards.txt")), "UTF-8").split("\n")) {
                 String[] p = l.trim().split("\\|"); Card k = new Card();
                 k.id = Integer.parseInt(p[0]); k.grade = Integer.parseInt(p[1]); k.name = p[2]; k.role = p[3]; k.tag = p[4];

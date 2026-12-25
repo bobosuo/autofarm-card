@@ -92,16 +92,18 @@ final class Scene {
         // 속도 버튼이 밝으면 떠 있는 창이 없는 전투 화면이다. 가장 흔한 화면이라 먼저 본다.
         if (orange() > .15 && near("x4")) { h.name = near("fast") ? "fast" : "fight"; return h; }
         // 위에 겹쳐 뜨는 창부터 본다.
-        for (String n : new String[]{"rift", "brew", "full", "sellok", "bulk", "shop", "town", "again", "cont", "warn", "x2", "last", "deep1", "deepn", "life", "altar", "orbit", "trial", "win", "clear", "prep", "map", "camp"}) if (near(n)) { h.name = n; break; }
-        if (h.name.equals("warn") && color(233, 660)[2] < 90 || h.name.equals("prep") && !green(320, 1170) || h.name.equals("clear") && !green(200, 1190) || h.name.equals("camp") && !green(180, 1234) || h.name.equals("cont") && !green(230, 683)
+        for (String n : new String[]{"rift", "brew", "full", "sellok", "bulk", "shop", "town", "again", "cont", "warn", "x2", "last", "deep1", "deepn", "life", "altar", "orbit", "trial", "win", "clear", "prep", "prep2", "map", "camp"}) if (near(n)) { h.name = n; break; }
+        if (h.name.equals("warn") && color(233, 660)[2] < 90 || h.name.equals("prep") && !green(320, 1170) || h.name.equals("prep2") && !green(250, 1165) || h.name.equals("clear") && !green(200, 1190) || h.name.equals("camp") && !green(180, 1234) || h.name.equals("cont") && !green(230, 683)
             || h.name.equals("brew") && (!green(170, 659) || !green(415, 1010)) || h.name.equals("rift") && !green(200, 795) || h.name.equals("full") && !green(400, 731) || h.name.equals("sellok") && (!green(400, 531) || !near("shop"))
             || h.name.equals("bulk") && !green(150, 799) || h.name.equals("shop") && color(150, 799)[1] < 74
             || h.name.equals("win") && color(190, 1178)[0] < 115 || h.name.equals("again") && color(400, 716)[0] < 125) h.name = "";
-        if (h.name.equals("map")) { Hit s = find("s61", 180, 345, 160); if (s.score >= .86f) { h.x = s.x; h.y = s.y; } }
         if (h.name.isEmpty()) for (String n : new String[]{"close", "no", "flee"}) {
             Hit s = find(n, 5, 200, 120); if (!s.name.isEmpty() && gray(s.x - 90, s.y) && gray(s.x + 90, s.y)) { h = s; break; }
         }
         return h;
     }
-    boolean freeBeer() { return near("beer"); }
+    boolean freeBeer(boolean boss) { return near(boss ? "beer2" : "beer"); }
+    Stages stages; // 지도 자료
+    int where() { return stages.where(g); }
+    int title() { return stages.title(g); }
 }
