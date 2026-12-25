@@ -1,7 +1,7 @@
 {
- "code": 20,
- "name": "0.8.1",
- "file": "AutoFarmCard_v0.8.1.apk",
- "sha256": "6717478baae61b94ad8b804baea5c1100af7dcfea85cc482e046a2d45cb34e00",
- "notes": "스테이지 고르기 (1-1부터 6-5까지)"
+ "code": 21,
+ "name": "0.8.2",
+ "file": "AutoFarmCard_v0.8.2.apk",
+ "sha256": "ad033caca9d11830c7b5b770d73f0cd8a6ac2a26e71964c7216cb8196dd462e6",
+ "notes": "보스 각성 창 처리, 승리 화면을 카드로 착각하던 문제 수정"
 }

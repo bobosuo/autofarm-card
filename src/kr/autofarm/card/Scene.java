@@ -90,6 +90,7 @@ final class Scene {
     Hit read() {
         Hit h = new Hit();
         // 속도 버튼이 밝으면 떠 있는 창이 없는 전투 화면이다. 가장 흔한 화면이라 먼저 본다.
+        if (near("wake")) { h.name = "wake"; return h; } // 보스 각성 창은 속도 버튼이 밝은 채로 뜬다
         if (orange() > .15 && near("x4")) { h.name = near("fast") ? "fast" : "fight"; return h; }
         // 위에 겹쳐 뜨는 창부터 본다.
         for (String n : new String[]{"rift", "brew", "full", "sellok", "bulk", "shop", "town", "again", "cont", "warn", "x2", "last", "deep1", "deepn", "life", "altar", "orbit", "trial", "win", "clear", "prep", "prep2", "map", "camp"}) if (near(n)) { h.name = n; break; }

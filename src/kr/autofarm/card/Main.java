@@ -102,7 +102,7 @@ public class Main extends Activity {
     /** 스테이지를 지역별로 늘어놓고 하나를 고른다. */
     private void stage() {
         LinearLayout l = col(), r = null; l.setPadding(px(14), px(8), px(14), px(8)); AlertDialog[] d = new AlertDialog[1]; char zone = 0;
-        l.addView(text(Svc.running ? "지금 판이 끝나면 고른 곳으로 옮겨요." : "시작하면 지도에서 찾아가요.", 13, 0xFF55636E, false));
+        l.addView(text(Svc.running ? "지금 판이 끝나면 고른 곳으로 옮겨요." : "시작하면 지도에서 찾아가요.", 13, 0xFFB9C7D0, false));
         for (int i = 0; i < Stages.NAMES.length; i++) { int k = i; String n = Stages.NAMES[i]; if (n.charAt(0) != zone || r.getChildCount() == 4) { zone = n.charAt(0); r = new LinearLayout(this); l.addView(r); }
             TextView b = button(v -> { Store.opt[Flow.STAGE] = k; Store.save(this); sync(); d[0].dismiss(); }); set(b, n, k == Store.opt[Flow.STAGE]);
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1); p.setMargins(px(3), px(6), px(3), 0); r.addView(b, p); if (i + 1 == Stages.NAMES.length || Stages.NAMES[i + 1].charAt(0) != zone) while (r.getChildCount() < 4) r.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1)); }

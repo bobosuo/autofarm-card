@@ -120,6 +120,9 @@ public final class Brain {
             }
             return a;
         }
+        if (colored == 0 && !anyIcon && now - Math.max(since, stepAt) < 8000) { // 등급 테두리도 없고 이름도 흐리면 승리 화면 같은 다른 그림일 수 있다
+            boolean sure = false; for (Reader.Slot q : can) sure |= q.strong(); if (!sure) { a.why = "카드인지 확인 중"; return a; }
+        }
         if (unread > 0 && now - Math.max(since, stepAt) < UNREAD_WAIT) { a.why = "나머지 카드 확인 중"; return a; }
         Reader.Slot b = null; float bv = 0; boolean plus = n == 2;
         for (Reader.Slot q : can) {

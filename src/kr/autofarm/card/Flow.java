@@ -2,12 +2,12 @@ package kr.autofarm.card;
 
 /** 카드 선택창이 아닌 화면에서 무엇을 누를지 정한다. 골드나 맥주를 쓰는 버튼은 사용자가 고른 경우에만 누른다. */
 final class Flow {
-    static final int REPEAT = 0, DEEP = 1, TRIAL = 2, ECHO = 3, ALTAR = 4, LIFE = 5, ORBIT = 6, FAST = 7, SELL = 8, TIER = 9, KEEP = 10, GRADE = 11, RIFT = 17, ODD = 18, SEAL = 19, BREW = 20, STAGE = 21; // GRADE부터 여섯 개가 등급별 판매 여부
-    static final int[] DEFAULT = {0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, Stages.HOME};
-    static final String[] NAMES = {"한 판이 끝나면", "일반 10층 이후", "깊은 층의 시련", "잔향 교환", "환원의 제단", "생명 공양 제단", "예언 궤도", "빨리감기", "장비가 가득 차면", "팔 장비 티어", "같은 장비 남길 개수", "Normal", "Magic", "Rare", "Epic", "Legendary", "Unique", "균열 압축 장치", "처음 보는 창", "봉인 해제", "특수 물약 공방", "스테이지"};
+    static final int REPEAT = 0, DEEP = 1, TRIAL = 2, ECHO = 3, ALTAR = 4, LIFE = 5, ORBIT = 6, FAST = 7, SELL = 8, TIER = 9, KEEP = 10, GRADE = 11, RIFT = 17, ODD = 18, SEAL = 19, BREW = 20, STAGE = 21, WAKE = 22; // GRADE부터 여섯 개가 등급별 판매 여부
+    static final int[] DEFAULT = {0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, Stages.HOME, 0};
+    static final String[] NAMES = {"한 판이 끝나면", "일반 10층 이후", "깊은 층의 시련", "잔향 교환", "환원의 제단", "생명 공양 제단", "예언 궤도", "빨리감기", "장비가 가득 차면", "팔 장비 티어", "같은 장비 남길 개수", "Normal", "Magic", "Rare", "Epic", "Legendary", "Unique", "균열 압축 장치", "처음 보는 창", "봉인 해제", "특수 물약 공방", "스테이지", "보스 각성"};
     static final String[][] CHOICES = {{"다시 플레이", "멈추기", "3판만 하고 멈추기"}, {"심층 10층까지", "보상 받고 탈출"}, {"강적의 길", "들끓는 길", "균형의 길"}, {"EXP", "골드", "에픽 장비상자", "직접 고르게 멈추기"},
         {"능력 선납", "빈 병의 약속 (물약 소진)", "생명 선납", "황금 환급 (골드 사용)"}, {"공양하지 않음", "최대 체력 10%", "최대 체력 15%", "최대 체력 25%"}, {"거절", "안전 궤도", "보상 궤도", "위험 궤도"}, {"켜기", "끄기"},
-        {"멈추기", "팔고 계속"}, {"T1", "T1~T2", "T1~T3", "T1~T4", "T1~T5", "T1~T6", "T1~T7", "T1~T8", "T1~T9", "T1~T10"}, {"0개", "1개", "2개", "3개"}, {"-", "팔기"}, {"-", "팔기"}, {"-", "팔기"}, {"-", "팔기"}, {"-", "팔기"}, {"-", "팔기"}, {"그대로 둔다", "압축 시작 (상자 줄고 균열 보상)"}, {"30초 뒤 회색 버튼 누르기", "누르지 않고 기다리기"}, {"도망친다", "봉인 풀기 (위험)"}, {"봉인 추출 (능력치 +15%)", "즉시 충전", "경량 용기", "회복 촉매"}, Stages.NAMES};
+        {"멈추기", "팔고 계속"}, {"T1", "T1~T2", "T1~T3", "T1~T4", "T1~T5", "T1~T6", "T1~T7", "T1~T8", "T1~T9", "T1~T10"}, {"0개", "1개", "2개", "3개"}, {"-", "팔기"}, {"-", "팔기"}, {"-", "팔기"}, {"-", "팔기"}, {"-", "팔기"}, {"-", "팔기"}, {"그대로 둔다", "압축 시작 (상자 줄고 균열 보상)"}, {"30초 뒤 회색 버튼 누르기", "누르지 않고 기다리기"}, {"도망친다", "봉인 풀기 (위험)"}, {"봉인 추출 (능력치 +15%)", "즉시 충전", "경량 용기", "회복 촉매"}, Stages.NAMES, {"왼쪽 능력 남기기", "오른쪽 능력 남기기"}};
     static final class Act { boolean tap, fast, stop, shot, drag; int x, y, y2; String why = ""; }
 
     private String last = ""; private int seen, taps, gray; private int drags, lastOff, lost, wrong, opened = -1; int cur = -1; // cur: 지금 도는 스테이지, 모르면 -1
@@ -50,6 +50,7 @@ final class Flow {
             case "town": sell = 0; go(a, 359, 1022, "지도로 돌아가기"); break;
             case "cont": go(a, 359, 683, "하던 모험 이어하기"); break;
             case "camp": go(a, 359, 1234, "모험가로 출발"); break;
+            case "wake": go(a, o[WAKE] == 0 ? 256 : 464, 445, "보스 각성: " + CHOICES[WAKE][o[WAKE]]); break;
             case "map": return map(s, a, o[STAGE], now);
             case "prep": case "prep2": {
                 int is = s.title(), want = o[STAGE]; boolean boss = n.equals("prep2");
