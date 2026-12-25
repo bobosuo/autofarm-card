@@ -1,0 +1,35 @@
+package kr.autofarm.card;
+import android.app.*; import android.content.*; import android.os.*; import android.view.*; import android.widget.*;
+import org.junit.*; import org.junit.runner.*; import org.robolectric.*; import org.robolectric.annotation.*; import org.robolectric.shadows.*;
+import java.lang.reflect.*; import java.util.*;
+@RunWith(RobolectricTestRunner.class) @Config(sdk={30,33},qualifiers="w360dp-h640dp-xhdpi")
+public class WatchTest {
+  static Object get(Object o,String n) throws Exception { Field f=o.getClass().getDeclaredField(n); f.setAccessible(true); return f.get(o); }
+  static void set(Object o,String n,Object v) throws Exception { Field f=o.getClass().getDeclaredField(n); f.setAccessible(true); f.set(o,v); }
+  static Method m(Object o,String n,Class<?>... c) throws Exception { Method f=o.getClass().getDeclaredMethod(n,c); f.setAccessible(true); return f; }
+  static int[] img(String f) throws Exception { java.awt.image.BufferedImage b=javax.imageio.ImageIO.read(new java.io.File(f)),q=new java.awt.image.BufferedImage(720,1280,1); java.awt.Graphics2D g=q.createGraphics(); g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION,java.awt.RenderingHints.VALUE_INTERPOLATION_BILINEAR); g.drawImage(b,0,0,720,1280,null); int[] p=q.getRGB(0,0,720,1280,null,0,720); return p; }
+  static Notification note(Context c,int id){ return Shadows.shadowOf(c.getSystemService(NotificationManager.class)).getNotification(id); }
+  @Test public void 알림과재시도와기록() throws Exception {
+    Svc v=Robolectric.buildService(Svc.class).create().get(); Core s=(Core)get(v,"core"); Store.load(s); Store.clearRuns(s); Store.auto=Store.touch=true; Store.shuffle=false; Store.collect=false; Store.decks.get(0).clear(); Store.decks.get(0).add(64); Store.cur=0; Store.save(s);
+    SharedPreferences sp=Store.prefs(s); m(s,"setup").invoke(s); ShadowLooper.idleMainLooper(); Assert.assertNotNull(Core.live);
+    s.begin(); Assert.assertTrue(Core.running);
+    // 연결이 끊기면 기다렸다 다시 시도하고, 알림을 띄운다
+    m(s,"cut").invoke(s); Assert.assertFalse(Core.running); Assert.assertTrue(Core.active()); Assert.assertTrue(sp.getBoolean("wait",false)); Notification n=note(s,3); Assert.assertNotNull("끊김 알림",n); System.out.println("알림 "+n.extras.getString("android.title")+" / "+n.extras.getCharSequence("android.text")+" / "+Core.status);
+    // 정지를 누르면 재시도도 취소된다
+    s.toggle(); Assert.assertFalse(Core.active()); Assert.assertFalse(sp.getBoolean("wait",true)); Assert.assertNull("정지하면 알림도 치움",note(s,3));
+    // 스스로 멈춘 경우에는 이유를 알린다
+    s.begin(); s.halt("맥주가 무한이 아니라 출정하지 않고 멈춤"); Assert.assertTrue(note(s,3).extras.getCharSequence("android.text").toString().contains("맥주")); s.begin(); Assert.assertNull("다시 시작하면 치움",note(s,3));
+    // 5분 넘게 진행이 없으면 한 번만 알린다
+    long g=(Long)get(s,"gen"); HandlerThread th=(HandlerThread)get(s,"th"); Shadows.shadowOf(th.getLooper()).idle(); set(s,"progress",SystemClock.uptimeMillis()-301000); m(s,"loop",long.class).invoke(s,g); Assert.assertTrue(note(s,3).extras.getString("android.title").contains("진행이 없어요")); Assert.assertTrue((Boolean)get(s,"told"));
+    Method hd=m(s,"handle",Core.Frame.class,long.class); set(s,"doubt",false);
+    // 승리 화면: 숫자를 읽고 기록한 뒤에 다음 판을 누른다
+    java.io.File w=null; for(java.io.File x:new java.io.File("/home/claude/shots/m").listFiles()) if(x.getName().contains("1798164909725")) w=x; int[] win=img(w.getPath()); ShadowAccessibilityService sh=Shadows.shadowOf((android.accessibilityservice.AccessibilityService)s); int t0=sh.getGesturesDispatched().size();
+    for(int i=0;i<10;i++){ hd.invoke(s,new Core.Frame(win.clone(),720,1280),g); SystemClock.sleep(400); ShadowLooper.idleMainLooper(); }
+    List<Tally.Run> l=Store.runs(s); Assert.assertEquals("한 판에 한 번만",1,l.size()); Assert.assertEquals(247222,l.get(0).exp); Assert.assertEquals(155553,l.get(0).gold); Assert.assertEquals(281,l.get(0).sec); Assert.assertTrue("다음 판을 누름",sh.getGesturesDispatched().size()>t0); Assert.assertNull("진행하면 알림을 치움",note(s,3)); System.out.println("기록 "+l.get(0).line());
+    // 눌러도 그대로면 남은 연결로 바꾼다
+    set(s,"idle",0); int before=(Integer)get(v,"tries"); Map<Integer,IBinder[]> lk=(Map<Integer,IBinder[]>)get(v,"links"); IBinder rb=v.onBind(null); for(int i=1;i<=3;i++) LinkTest.init(rb,LinkTest.conn(),i); ShadowLooper.idleMainLooper(); Method pr=m(s,"pressed",int.class,int.class,boolean.class,String.class); boolean run=Core.running; Core.running=true; for(int i=0;i<9;i++) pr.invoke(s,360,560,true,""); Assert.assertEquals("다른 연결로",2,get(v,"cur")); System.out.println("연결 3 → "+get(v,"cur"));
+    s.halt("멈춤");
+    Main a=Robolectric.buildActivity(Main.class).setup().get(); TextView[] fh=(TextView[])get(a,"fh"); fh[4].performClick(); ShadowLooper.idleMainLooper(); System.out.println(fh[4].getText()+"\n"+((TextView)get(a,"recs")).getText()+"\n"+((TextView)get(a,"bell")).getText());
+    Assert.assertTrue(((TextView)get(a,"recs")).getText().toString().contains("24.7만")); ((TextView)get(a,"bell")).performClick();
+  }
+}

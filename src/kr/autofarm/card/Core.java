@@ -30,23 +30,24 @@ public class Core extends AccessibilityService {
     @Override protected void onServiceConnected() { if (host == null) { setup(); return; } once.removeCallbacks(setup); once.postDelayed(setup, 600); }
     private void setup() {
         if (host != null && !linked() && host.rotate()) return;
-        if (running) beat(true); close();
+        boolean was = running; if (was) beat(true); close();
         Store.load(this); reader = new Reader(Store.atlas, Store.grades()); reader.setFree(Store.free); reader.setRoll(Store.roll); scene = new Scene(Store.scenes); scene.stages = new Stages(Store.map);
         ui = new Handler(Looper.getMainLooper()); th = new HandlerThread("card"); th.start(); work = new Handler(th.getLooper());
         live = this; running = false; status = "멈춤"; overlay(); Store.log(this, "서비스 연결 · 안드로이드 " + Build.VERSION.SDK_INT + " " + Build.MODEL + (linked() ? "" : " · 연결 끊김"));
         if (Build.VERSION.SDK_INT >= 33) setCacheEnabled(false);
-        Store.watch(this); Store.exits(this); resume();
+        Store.watch(this); Store.exits(this); tally = new Tally(Store.digit); resume(was);
     }
     /** 실행 중에 앱이 강제로 꺼졌다가 다시 연결되면 덱과 판 수를 그대로 두고 이어서 한다. */
-    private void resume() {
+    private void resume(boolean was) {
         SharedPreferences p = Store.prefs(this); long now = System.currentTimeMillis(), gap = now - p.getLong("beat", 0);
+        if (was && p.getBoolean("on", false)) { Store.log(this, "연결을 바꿔 이어서 진행"); front(true); start(p.getInt("onRuns", 0), p.getInt("onPicks", 0)); return; }
         if (p.getBoolean("wait", false)) { // 연결이 끊겨 멈춰 있었다. 접근성을 껐다 켰으면 이어서 한다.
             p.edit().putBoolean("wait", false).apply(); if (gap >= 0 && gap < 86400000L) { Store.log(this, "접근성이 다시 연결돼 이어서 시작"); front(true); start(p.getInt("onRuns", 0), p.getInt("onPicks", 0)); return; }
         }
         if (!p.getBoolean("on", false)) return;
         // 업데이트 직후에는 몇 초 사이에 여러 번 연결된다. 한 번 꺼진 것을 여러 번으로 세지 않는다.
         long first = p.getLong("resumeAt", 0), last = p.getLong("resumeLast", 0); int n = now - first > 1800000 ? 0 : p.getInt("resumes", 0); boolean dup = n > 0 && now >= last && now - last < 20000;
-        if (gap > 900000 || gap < 0 || n >= 8 && !dup) { p.edit().putBoolean("on", false).apply(); Store.log(this, "이어서 하지 않음 · 꺼진 지 " + gap / 1000 + "초 · 최근 재시작 " + n + "번"); return; }
+        if (gap > 900000 || gap < 0 || n >= 8 && !dup) { p.edit().putBoolean("on", false).apply(); Store.log(this, "이어서 하지 않음 · 꺼진 지 " + gap / 1000 + "초 · 최근 재시작 " + n + "번"); alert("매크로가 멈췄어요", gap > 900000 || gap < 0 ? "꺼진 지 오래돼서 이어서 하지 않았어요. 시작을 눌러 주세요." : "앱이 자꾸 꺼져서 멈췄어요. 시작을 눌러 주세요."); return; }
         p.edit().putInt("resumes", dup ? n : n + 1).putLong("resumeAt", n == 0 ? now : first).putLong("resumeLast", dup ? last : now).commit();
         Store.log(this, "꺼져서 이어서 시작 · " + gap / 1000 + "초 전까지 실행"); front(true); start(p.getInt("onRuns", 0), p.getInt("onPicks", 0));
     }
@@ -93,14 +94,17 @@ public class Core extends AccessibilityService {
     private void paint() {
         ui.post(() -> {
             if (box == null) return;
-            btn.setText(running ? "정지" : "시작"); btn.setTextColor(running ? 0xFFFF9B8E : 0xFF5CE6CC); txt.setText(status);
+            btn.setText(active() ? "정지" : "시작"); btn.setTextColor(active() ? 0xFFFF9B8E : 0xFF5CE6CC); txt.setText(status);
         });
     }
     private void say(String s) {
         if (s.equals(status)) return; status = s; paint();
         if (!s.equals(logged)) { logged = s; Store.log(this, s); }
     }
-    void toggle() { if (running) halt("멈춤"); else begin(); }
+    void toggle() { if (active()) halt("멈춤"); else begin(); }
+    /** 돌고 있거나, 연결이 끊겨 다시 시도하는 중 */
+    static boolean active() { return running || waiting; }
+    static volatile boolean waiting;
     void begin() {
         if (Build.VERSION.SDK_INT < 30 && !Cap.on()) {
             Toast.makeText(this, "먼저 화면 공유를 시작하세요", Toast.LENGTH_LONG).show();
@@ -113,17 +117,69 @@ public class Core extends AccessibilityService {
         start(0, 0);
     }
     private void start(int runs, int picks) {
-        long g = ++gen; running = true; shotFails = 0;
+        long g = ++gen; running = true; waiting = false; shotFails = 0; idle = 0; once.removeCallbacks(retry); if (runs + picks == 0) { Store.prefs(this).edit().putLong("runAt", System.currentTimeMillis()).putInt("retries", 0).apply(); key = ""; progress = 0; picked.clear(); told = false; quiet(); } if (progress == 0) progress = SystemClock.uptimeMillis();
         Store.log(this, "시작 · " + Store.deckName() + " " + Store.names() + " · 무료 리롤 " + (Store.rerolls > 0 ? "항상" : "끔") + " · 골드 리롤 " + Store.GOLD[Store.gold] + " · 자동 " + (Store.auto ? java.util.Arrays.toString(Store.opt) : "끔") + (Store.collect ? " · 화면 수집" : " · 터치 " + (Store.touch ? "켬" : "끔")) + " · 잔향 " + Echo.text(Store.echo) + " · 스테이지 " + Stages.NAMES[Store.opt[Flow.STAGE]] + " · 화면 " + (Cap.on() ? "공유" : "접근성"));
-        work.post(() -> { if (g != gen) return; brain.reset(); brain.picks = picks; if (runs + picks > 0) { SharedPreferences o = Store.prefs(this); brain.goldUsed = o.getInt("onGold", 0); brain.banUsed = o.getInt("onBan", 0); brain.keyBanUsed = o.getInt("onKeyBan", 0); } flow.reset(); flow.runs = runsSeen = runs; if (runs + picks > 0) flow.cur = Store.prefs(this).getInt("onStage", -1); if (!Store.collect) beat(true); lost = 0; prevT = null; oddSaved = sizeSaid = false; moved = SystemClock.uptimeMillis(); col = new Collect(); loop(g); }); say("게임 화면 확인 중");
+        work.post(() -> { if (g != gen) return; brain.reset(); brain.picks = picks; if (runs + picks > 0) { SharedPreferences o = Store.prefs(this); brain.goldUsed = o.getInt("onGold", 0); brain.banUsed = o.getInt("onBan", 0); brain.keyBanUsed = o.getInt("onKeyBan", 0); } flow.reset(); flow.runs = runsSeen = runs; if (runs + picks > 0) flow.deep = -1; if (runs + picks > 0) flow.cur = Store.prefs(this).getInt("onStage", -1); if (!Store.collect) beat(true); lost = 0; prevT = null; oddSaved = sizeSaid = false; moved = SystemClock.uptimeMillis(); col = new Collect(); loop(g); }); say("게임 화면 확인 중");
     }
     /** 연결이 끊겨 더 할 수 없다. 접근성을 껐다 켜면 하던 판부터 이어서 한다. */
-    private void cut() { halt("접근성을 껐다 켜 주세요"); Store.prefs(this).edit().putBoolean("wait", true).commit(); ui.post(() -> Toast.makeText(this, "접근성에서 오토팜 카드를 껐다 켜 주세요. 켜면 이어서 시작해요.", Toast.LENGTH_LONG).show()); }
-    void halt(String why) { running = false; gen++; beat(false); Store.prefs(this).edit().putBoolean("wait", false).apply(); front(false); say(why); paint(); }
+    private void cut() {
+        SharedPreferences p = Store.prefs(this); int n = p.getInt("retries", 0) + 1; long ms = n <= 12 ? 300000 : 1800000;
+        halt("연결 끊김 · " + ms / 60000 + "분 뒤 다시 시도"); waiting = true; p.edit().putBoolean("wait", true).putInt("retries", n).commit(); front(true); paint();
+        if (n == 1 || n % 12 == 0) alert("안드로이드와 연결이 끊겼어요", ms / 60000 + "분마다 스스로 다시 시도해요. 급하면 접근성에서 오토팜 카드를 껐다 켜 주세요.");
+        once.removeCallbacks(retry); once.postDelayed(retry, ms);
+    }
+    /** 끊긴 뒤 다시 시도: 앱을 새로 띄우면 안드로이드가 다시 연결하고, 하던 판을 이어서 한다. */
+    private final Runnable retry = () -> {
+        if (running || !Store.prefs(this).getBoolean("wait", false)) return;
+        Store.log(this, "다시 시도 " + Store.prefs(this).getInt("retries", 0) + "번째 · 앱을 다시 띄움"); android.os.Process.killProcess(android.os.Process.myPid());
+    };
+    /** 터치가 게임에 닿지 않을 때. 남은 연결로 바꾸고, 다 써 봤으면 앱을 다시 띄우고, 그래도 안 되면 간격을 두고 다시 시도한다. */
+    private void relink(String why) {
+        Store.log(this, why); idle = 0; lost = 0; if (host != null && host.rotate()) return; if (!heal()) cut();
+    }
+
+    // ---- 알림 ----
+    private void alert(String title, String text) {
+        Store.log(this, "알림: " + title + " · " + text);
+        try {
+            NotificationManager m = getSystemService(NotificationManager.class); if (Build.VERSION.SDK_INT >= 26) m.createNotificationChannel(new NotificationChannel("alert", "멈춤 알림", NotificationManager.IMPORTANCE_HIGH));
+            Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, "alert") : new Notification.Builder(this).setPriority(Notification.PRIORITY_HIGH);
+            m.notify(3, b.setSmallIcon(R.drawable.ic).setContentTitle(title).setContentText(text).setStyle(new Notification.BigTextStyle().bigText(text)).setAutoCancel(true).setContentIntent(PendingIntent.getActivity(this, 0, new Intent(this, Main.class), PendingIntent.FLAG_IMMUTABLE)).build());
+        } catch (RuntimeException e) { Store.log(this, "알림 실패 " + e); }
+    }
+    private void quiet() { try { getSystemService(NotificationManager.class).cancel(3); } catch (RuntimeException ignored) { } }
+
+    // ---- 진행 확인 ----
+    static final long STUCK = 300000; private String key = ""; private volatile long progress; private boolean told; private volatile int idle; private int ax = -99, ay = -99;
+    /** 창, 고른 카드 수, 판 수 가운데 하나라도 바뀌면 진행한 것이다. */
+    private void moved(String scene) {
+        String k = (scene.equals("fight") || scene.equals("fast") ? "" : scene) + "/" + brain.picks + "/" + flow.runs; if (k.equals(key)) return;
+        key = k; progress = SystemClock.uptimeMillis(); idle = 0; if (host != null) host.good(); if (told) { told = false; quiet(); } SharedPreferences p = Store.prefs(this); if (p.getInt("retries", 0) > 0) { p.edit().putInt("retries", 0).apply(); quiet(); }
+    }
+    /** 누른 뒤에도 화면이 그대로인 횟수를 센다. 잔향 교환은 같은 자리를 여러 번 누르는 것이 정상이라 뺀다. */
+    private void pressed(int x, int y, boolean card, String scene) {
+        if (!Store.touch || scene.equals("last")) return; boolean same = Math.abs(x - ax) < 6 && Math.abs(y - ay) < 6; ax = x; ay = y; if (!card && !same) idle = 0;
+        if (++idle >= (card ? 9 : 6)) relink("눌러도 화면이 그대로임 " + idle + "번 · " + status);
+    }
+
+    // ---- 판 기록 ----
+    private Tally tally; private boolean tallied; private long winAt = -1; private int lastGold = -2, lastExp = -2; private final java.util.Set<Integer> picked = new java.util.LinkedHashSet<>();
+    /** 승리 화면의 숫자가 두 번 같게 읽힐 때까지 잠깐 기다렸다가 기록한다. 기다려야 하면 true. */
+    private boolean tally(Frame f, long now) {
+        if (tallied) return false; if (winAt < 0) { winAt = now; lastGold = lastExp = -2; }
+        tally.read(f.px, f.w, f.h); boolean same = tally.gold == lastGold && tally.exp == lastExp; lastGold = tally.gold; lastExp = tally.exp;
+        if (!(same && tally.all()) && now - winAt < 5000) return true;
+        tallied = true; SharedPreferences p = Store.prefs(this); long at = System.currentTimeMillis(), from = p.getLong("runAt", 0); p.edit().putLong("runAt", at).apply();
+        Tally.Run r = new Tally.Run(); r.at = at; r.stage = flow.cur; r.deep = flow.deep; r.wall = from > 0 && at - from < 7200000 && at > from ? (int) ((at - from) / 1000) : -1; r.sec = tally.sec; r.gold = tally.gold; r.exp = tally.exp; r.picks = brain.picks;
+        StringBuilder c = new StringBuilder(); for (int id : picked) c.append(c.length() > 0 ? ";" : "").append(id); r.cards = c.toString(); picked.clear(); Store.addRun(this, r);
+        Store.log(this, "판 기록 · 걸린 시간 " + Tally.clock(r.wall) + " · 게임 시간 " + Tally.clock(r.sec) + " · EXP " + r.exp + " · 골드 " + r.gold); return false;
+    }
+    void halt(String why) { running = false; gen++; beat(false); Store.prefs(this).edit().putBoolean("wait", false).apply(); front(false); waiting = false; once.removeCallbacks(retry); say(why); paint(); if (why.equals("멈춤")) quiet(); else if (!why.startsWith("연결 끊김")) alert("매크로가 멈췄어요", why); }
 
     // ---- 판독 반복 ----
     private void loop(long g) {
         if (!running || g != gen) return; long t = SystemClock.uptimeMillis(); if (t - beatAt > 15000 && !Store.collect) beat(true);
+        if (t - progress > STUCK && !told && !Store.collect) { told = true; alert("5분째 진행이 없어요", "지금 상태: " + status + ". 화면을 확인해 주세요."); }
         String p = front();
         doubt = false;
         if (!p.isEmpty() && !p.equals(GAME) && t > trust) {
@@ -151,7 +207,7 @@ public class Core extends AccessibilityService {
                     Bitmap h = Bitmap.wrapHardwareBuffer(hb, r.getColorSpace());
                     if (h != null) { Bitmap b = h.copy(Bitmap.Config.ARGB_8888, false); h.recycle(); if (b != null) { int w = b.getWidth(), k = b.getHeight(); if (buf.length != w * k) buf = new int[w * k]; int[] px = buf; b.getPixels(px, 0, w, 0, 0, w, k); b.recycle(); f = new Frame(px, w, k); } }
                 } catch (RuntimeException e) { Store.log(Core.this, "화면 변환 오류 " + e); }
-                shotFails = 0; if (host != null) host.good(); handle(f, g); next(g, Build.VERSION.SDK_INT >= 34 ? fight ? 600 : 340 : 1010);
+                shotFails = 0; handle(f, g); next(g, Build.VERSION.SDK_INT >= 34 ? fight ? 600 : 340 : 1010);
             }
             @Override public void onFailure(int code) {
                 if (code == ERROR_TAKE_SCREENSHOT_INTERVAL_TIME_SHORT) { next(g, 400); return; }
@@ -161,7 +217,7 @@ public class Core extends AccessibilityService {
                 if (shotFails % 4 == 3 && (code == ERROR_TAKE_SCREENSHOT_INTERNAL_ERROR || !linked()) && host != null && host.rotate()) { next(g, 1500); return; }
                 if ((shotFails == 8 && !linked() || shotFails == 30) && heal()) return;
                 if (shotFails >= 8 && !linked()) { cut(); return; }
-                if (shotFails >= 600) { halt("화면을 받지 못해 멈춤 · 화면 공유를 켜세요 (" + code + ")"); return; }
+                if (shotFails >= 600) { cut(); return; }
                 if (shotFails >= 8) say("화면을 기다리는 중 (" + code + ")"); next(g, shotFails < 8 ? 700 : 3000);
             }
         });
@@ -200,8 +256,10 @@ public class Core extends AccessibilityService {
                 if (!game) { say("게임이 앞에 없음"); return; }
                 Store.log(this, "화면으로 게임 확인"); trust = now + 30000; away = 0;
             }
+            String sn = sh == null ? "" : sh.name; moved(sn); if (!sn.equals("win") && !sn.isEmpty()) { tallied = false; winAt = -1; }
             if (Store.auto && Store.touch) {
                 if (fit) {
+                    if (sn.equals("win") && tally(f, now)) { moved = now; say("결과 읽는 중"); return; }
                     flow.echo = Store.echo; Flow.Act w = flow.step(scene, sh, Store.opt.clone(), now);
                     if (w != null) {
                         moved = now; oddSaved = false; prevT = null;
@@ -213,7 +271,7 @@ public class Core extends AccessibilityService {
                         if (w.stop) { halt(w.why); return; }
                         if (!w.why.isEmpty()) say(w.why + (flow.runs > 0 ? " · " + flow.runs + "판" : ""));
                         int x = w.x * f.w / 720, y = w.y * f.h / 1280;
-                        if (w.fast) fast(x, y); else if (w.drag) drag(x, y, w.y2 * f.h / 1280); else if (w.tap) tap(x, y, f.w, f.h);
+                        if (w.fast) fast(x, y); else if (w.drag) drag(x, y, w.y2 * f.h / 1280); else if (w.tap) { tap(x, y, f.w, f.h); pressed(w.x, w.y, false, sn); }
                         return;
                     }
                 } else if (!sizeSaid) { sizeSaid = true; Store.log(this, "9:16 화면이 아니라 카드만 고름 " + f.w + "x" + f.h); }
@@ -229,7 +287,7 @@ public class Core extends AccessibilityService {
             if (a.type == Brain.Act.TAP) {
                 String n = a.id == 0 ? "이름 미확인" : Store.name(a.id);
                 String w = a.why.startsWith("점수") ? Store.why(a.id) : a.why;
-                say((Store.touch ? "선택: " : "추천: ") + n + " (" + w + ")"); if (Store.touch) tap(a.x, a.y, f.w, f.h);
+                say((Store.touch ? "선택: " : "추천: ") + n + " (" + w + ")"); if (Store.touch) { if (a.id > 0) picked.add(a.id); tap(a.x, a.y, f.w, f.h); pressed(a.x, a.y, true, sn); }
             } else if (a.type == Brain.Act.REROLL) { say(a.why); tap(a.x, a.y, f.w, f.h); }
             else if (a.type == Brain.Act.BAN) { say(a.why + ": " + Store.name(a.id)); tap(a.x, a.y, f.w, f.h); }
             else if (!a.why.isEmpty()) say(a.why);
@@ -258,10 +316,10 @@ public class Core extends AccessibilityService {
     }
     /** 보낸 터치가 처리됐다는 답이 여러 번 없으면 접근성 연결이 고장 난 것이다. */
     private GestureResultCallback done(String what) {
-        if (++lost == 6) { Store.log(this, "터치 응답 없음"); ui.post(() -> Toast.makeText(this, "터치가 먹지 않아요. 접근성을 껐다 켜 주세요", Toast.LENGTH_LONG).show()); }
+        if (++lost >= 5 && running) once.post(() -> { if (lost >= 5 && running) relink("터치 응답 없음 " + lost + "번"); });
         return new GestureResultCallback() {
             @Override public void onCompleted(GestureDescription d) { lost = 0; }
-            @Override public void onCancelled(GestureDescription d) { Store.log(Core.this, what + " 취소됨"); }
+            @Override public void onCancelled(GestureDescription d) { lost = 0; Store.log(Core.this, what + " 취소됨"); }
         };
     }
     /** 지도를 위아래로 천천히 민다. */

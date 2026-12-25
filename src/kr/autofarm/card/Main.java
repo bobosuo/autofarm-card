@@ -15,7 +15,7 @@ import java.util.*;
 public class Main extends Activity {
     static final int BG = 0xFF0C151C, PANEL = 0xFF15232D, INK = 0xFFE6EEF2, DIM = 0xFF93A7B3, KEY = 0xFF5CE6CC;
     static final int[] GC = {0xFFB4B9C4, 0xFF6DB0DC, 0xFFC08BE6, 0xFFFBB737, 0xFF84F2EC};
-    private float d; private TextView acc, cap, state, logs; private final TextView[] bb = new TextView[3]; private TextView go, mix, gold, ban, up; private LinearLayout probe, gr; private final TextView[] fh = new TextView[4]; private final LinearLayout[] fb = new LinearLayout[4]; private final TextView[] gb = new TextView[6]; private TextView touch, blind, col, roll, help, auto; private final TextView[] ob = new TextView[Flow.NAMES.length]; private int gf = -1; private BaseAdapter ad;
+    private float d; private TextView acc, cap, state, logs; private final TextView[] bb = new TextView[3]; private TextView go, mix, gold, ban, up; private LinearLayout probe, gr; private final TextView[] fh = new TextView[5]; private final LinearLayout[] fb = new LinearLayout[5]; private TextView recs, bell; private final TextView[] gb = new TextView[6]; private TextView touch, blind, col, roll, help, auto; private final TextView[] ob = new TextView[Flow.NAMES.length]; private int gf = -1; private BaseAdapter ad;
     private final List<Store.Card> list = new ArrayList<>(); private String q = ""; private final Handler h = new Handler(Looper.getMainLooper());
 
     @Override protected void onCreate(Bundle b) {
@@ -43,7 +43,12 @@ public class Main extends Activity {
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1); p.setMargins((i - Flow.GRADE) % 3 == 0 ? 0 : px(6), px(6), 0, 0); ob[i].setTextSize(13); gr.addView(ob[i], p); }
         f.addView(text("맥주로 보상 2배와 상점 구매는 누르지 않아요.", 12, DIM, false));
 
+        f = fold(head, 4); // 판 기록
+        recs = text("", 12, INK, false); recs.setPadding(0, px(6), 0, px(4)); recs.setLineSpacing(px(2), 1); f.addView(recs);
+        TextView cl = button(v -> new AlertDialog.Builder(this).setMessage("판 기록을 모두 지울까요? 되돌릴 수 없어요.").setPositiveButton("지우기", (x, w) -> { Store.clearRuns(this); sync(); }).setNegativeButton("취소", null).show()); cl.setText("판 기록 지우기"); f.addView(cl);
+
         f = fold(head, 3); // 앱 관리
+        bell = button(v -> bell()); f.addView(bell);
         up = button(v -> Up.check(this, m -> { if (!isDestroyed()) up.setText(m); })); f.addView(up); up.setText("업데이트 확인 · 지금 " + Up.name(this));
         TextView ex = button(v -> export()); ex.setText("기록과 화면 사진을 다운로드 폴더에 저장"); f.addView(ex);
         cap = button(v -> { if (Cap.on()) { stopService(new Intent(this, Cap.class)); h.postDelayed(this::sync, 300); } else share(); }); f.addView(cap);
@@ -141,7 +146,7 @@ public class Main extends Activity {
         state.setText(!a ? "접근성을 켜면 게임 위에 시작 버튼이 떠요." : cut ? "안드로이드와 연결이 끊겼어요. 접근성을 껐다 켜면 다시 돼요." : need && !c ? "앱 관리에서 화면 공유를 시작한 뒤 게임에서 시작을 누르세요." : Core.running ? Core.status : Core.status.equals("멈춤") ? "준비됐어요." : "멈춤 · " + Core.status); state.setTextColor(cut || !a ? 0xFFFFC46B : DIM);
         for (int i = 0; i < 3; i++) set(bb[i], Store.DECKS[i] + " (" + Store.decks.get(i).size() + "장)", !Store.shuffle && i == Store.cur);
         set(mix, Store.shuffle ? "판마다 임의 덱: 켜짐 (지금 " + Store.deck().size() + "장)" : "판마다 임의 덱: 꺼짐", Store.shuffle);
-        probe.setVisibility(Store.collect ? View.VISIBLE : View.GONE); go.setVisibility(a && !cut ? View.VISIBLE : View.GONE); set(go, Core.running ? "정지" : "시작하고 게임 열기", Core.running);
+        probe.setVisibility(Store.collect ? View.VISIBLE : View.GONE); go.setVisibility(a && (!cut || Core.waiting) ? View.VISIBLE : View.GONE); set(go, Core.active() ? "정지" : "시작하고 게임 열기", Core.active());
         for (int i = 0; i < 6; i++) set(gb[i], gb[i].getText().toString(), i - 1 == gf);
         set(auto, Store.auto ? "자동 진행: 켜짐" : "자동 진행: 꺼짐 (카드만 고름)", Store.auto);
         for (int i = 0; i < ob.length; i++) { ob[i].setVisibility(Store.auto ? View.VISIBLE : View.GONE); set(ob[i], i >= Flow.GRADE && i < Flow.RIFT ? Flow.NAMES[i] + (Store.opt[i] == 1 ? " 팔기" : "") : Flow.NAMES[i] + ": " + Flow.CHOICES[i][Store.opt[i]], i >= Flow.GRADE && i < Flow.RIFT && Store.opt[i] == 1 || i == Flow.SELL && Store.opt[i] == 1); }
@@ -153,7 +158,8 @@ public class Main extends Activity {
         bar(0, "리롤과 밴", (Store.rerolls > 0 ? "무료 · " : "") + (Store.ban ? "밴 · " : "") + (Store.gold > 0 ? "골드 " + Store.GOLD[Store.gold] + "번" : "골드 안 씀"));
         bar(1, "자동 진행", Store.auto ? Flow.CHOICES[Flow.REPEAT][Store.opt[Flow.REPEAT]] : "꺼짐");
         StringBuilder sg = new StringBuilder(); for (int i = 0; i < 6; i++) if (Store.opt[Flow.GRADE + i] == 1) sg.append(sg.length() > 0 ? "·" : "").append(Flow.NAMES[Flow.GRADE + i]);
-        bar(2, "장비 판매", Store.auto && Store.opt[Flow.SELL] == 1 ? (sg.length() == 0 ? "등급 안 고름" : sg + " " + Flow.CHOICES[Flow.TIER][Store.opt[Flow.TIER]]) : "안 함"); bar(3, "앱 관리", Up.name(this));
+        bar(2, "장비 판매", Store.auto && Store.opt[Flow.SELL] == 1 ? (sg.length() == 0 ? "등급 안 고름" : sg + " " + Flow.CHOICES[Flow.TIER][Store.opt[Flow.TIER]]) : "안 함"); bar(3, "앱 관리", Up.name(this)); List<Tally.Run> rl = Store.runs(this); bar(4, "판 기록", Tally.today(rl, System.currentTimeMillis())); if (fb[4].getVisibility() == View.VISIBLE) recs.setText(Tally.report(rl));
+        boolean bo = getSystemService(android.app.NotificationManager.class).areNotificationsEnabled(); set(bell, bo ? "멈춤 알림: 켜짐" : "멈춤 알림: 꺼짐 (누르면 켜기)", bo);
         set(touch, Store.touch ? "실제 터치: 켜짐" : "실제 터치: 꺼짐 (고를 카드만 알려 줌)", Store.touch);
         set(blind, Store.blind ? "이름을 못 읽으면: 높은 등급 선택" : "이름을 못 읽으면: 누르지 않고 기다림", Store.blind);
         set(col, Store.collect ? "화면 수집: 켜짐 (터치 안 함)" : "화면 수집: 꺼짐", Store.collect);
@@ -174,6 +180,12 @@ public class Main extends Activity {
         super.onActivityResult(r, c, i); if (r != 7 || c != RESULT_OK || i == null) return;
         startForegroundService(new Intent(this, Cap.class).putExtra("code", c).putExtra("data", i)); h.postDelayed(this::sync, 700);
     }
+    /** 멈춤 알림을 켠다. 처음에는 허용 창을 띄우고, 이미 거절했으면 알림 설정을 연다. */
+    private void bell() {
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED && !asked) { asked = true; requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 9); return; }
+        startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()));
+    }
+    private boolean asked;
     private void export() {
         if (Build.VERSION.SDK_INT < 29 && checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE) != android.content.pm.PackageManager.PERMISSION_GRANTED) { requestPermissions(new String[]{android.Manifest.permission.WRITE_EXTERNAL_STORAGE}, 8); return; }
         new Thread(() -> { String m; try { m = "다운로드 폴더에 저장: " + Store.export(getApplicationContext()); } catch (Exception e) { m = "저장 실패: " + e.getMessage(); } String s = m; h.post(() -> Toast.makeText(this, s, Toast.LENGTH_LONG).show()); }).start();

@@ -13,14 +13,16 @@ final class Flow {
 
     private String last = ""; private int seen, taps, gray; private int drags, lastOff, lost, wrong, opened = -1; int cur = -1; // cur: 지금 도는 스테이지, 모르면 -1
     private long at = -100000, fastAt = -100000; int runs; private boolean counted;
+    int deep; private long deepAt = -100000; // 이번 판에서 깬 심층 층수, 중간부터 봤으면 모름(-1)
     // 장비 판매: 0 안 함, 1 조건 고르기, 2 고른 장비 팔기, 3 판매 확인, 4 팔았음
     private int sell, sellRun = -1, tries, lastTap = -1, unsure; private long sellAt;
-    void reset() { ex.reset(); last = ""; seen = taps = gray = 0; at = fastAt = -100000; runs = 0; counted = false; sell = tries = unsure = 0; sellRun = lastTap = -1; drags = lost = wrong = 0; opened = cur = -1; }
+    void reset() { ex.reset(); last = ""; seen = taps = gray = 0; at = fastAt = -100000; runs = deep = 0; deepAt = -100000; counted = false; sell = tries = unsure = 0; sellRun = lastTap = -1; drags = lost = wrong = 0; opened = cur = -1; }
 
     /** 카드 판단으로 넘겨야 하면 null */
     Act step(Scene s, Scene.Hit h, int[] o, long now) {
         String n = h.name; Act a = new Act();
         if (n.equals(last)) seen++; else { seen = 1; if (!n.isEmpty()) { if (!n.equals("fight") && !n.equals("fast")) taps = 0; gray = 0; } last = n; }
+        if (n.equals("deepn") && seen == 1) { if (deep >= 0 && now - deepAt > 8000) deep++; deepAt = now; } else if (n.equals("deepn")) deepAt = now; else if (n.equals("last")) deep = 10; else if (n.equals("deep1")) deep = 0;
         if (n.isEmpty()) return null; if (!n.equals("map")) drags = 0;
         if (n.equals("fight") || n.equals("win") || n.equals("deepn") || n.equals("clear")) ex.reset();
         if (n.equals("fast")) return null;
@@ -73,7 +75,7 @@ final class Flow {
             }
             case "clear": go(a, 360, 1178, "모두 챙겨 탈출"); break;
             case "win":
-                if (!counted) { counted = true; runs++; a.shot = true; }
+                if (!counted) { counted = true; runs++; a.shot = true; deep = 0; }
                 if (o[REPEAT] == 1 || o[REPEAT] == 2 && runs >= 3) { Act z = stop(a, runs + "판 완료 · 멈춤"); z.shot = true; return z; }
                 if (cur != o[STAGE]) go(a, h.x > 212 ? 485 : 531, 1194, Stages.NAMES[o[STAGE]] + "로 가려고 로비로"); else go(a, h.x, 1194, "다시 플레이"); break;
             case "life": { int c = o[LIFE]; go(a, c % 2 == 0 ? 238 : 482, c < 2 ? 660 : 1018, CHOICES[LIFE][c]); break; }

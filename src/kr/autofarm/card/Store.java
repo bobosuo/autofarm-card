@@ -15,7 +15,7 @@ final class Store {
     static final String[] DECKS = {"덱 1", "덱 2", "덱 3", "시험 덱"}, GRADES = {"일반", "매직", "에픽", "전설", "키스톤"};
     static final class Card { int id, grade; String name, role, tag; Deck.Info info = new Deck.Info(); }
     static final Card[] CARDS = new Card[227];
-    static byte[] atlas, free, scenes, map; static volatile boolean auto = true; static volatile int[][] echo = {{Echo.EXP, 0}}; static final int[] opt = new int[Flow.NAMES.length];
+    static byte[] atlas, free, scenes, map, digit; static volatile boolean auto = true; static volatile int[][] echo = {{Echo.EXP, 0}}; static final int[] opt = new int[Flow.NAMES.length];
     static volatile int rerolls, gold; /** 한 판 골드 리롤 횟수 */ static final int[] GOLD = {0, 5, 10, 30}; static byte[] roll;
     static final List<List<Integer>> decks = new ArrayList<>(); static { for (int i = 0; i < 4; i++) decks.add(new java.util.concurrent.CopyOnWriteArrayList<Integer>()); }
     static volatile int cur; /** 판마다 임의 덱으로 바꾸는 시험 방식 */ static volatile boolean shuffle; private static final Set<Integer> used = new HashSet<>();
@@ -24,7 +24,7 @@ final class Store {
 
     static synchronized void load(Context c) {
         if (atlas == null) try {
-            byte[] at = all(c.getAssets().open("atlas.bin")); free = all(c.getAssets().open("free.bin")); roll = all(c.getAssets().open("roll.bin")); scenes = all(c.getAssets().open("scenes.bin")); map = all(c.getAssets().open("map.bin"));
+            byte[] at = all(c.getAssets().open("atlas.bin")); free = all(c.getAssets().open("free.bin")); roll = all(c.getAssets().open("roll.bin")); scenes = all(c.getAssets().open("scenes.bin")); map = all(c.getAssets().open("map.bin")); digit = all(c.getAssets().open("digit.bin"));
             for (String l : new String(all(c.getAssets().open("cards.txt")), "UTF-8").split("\n")) {
                 String[] p = l.trim().split("\\|"); Card k = new Card();
                 k.id = Integer.parseInt(p[0]); k.grade = Integer.parseInt(p[1]); k.name = p[2]; k.role = p[3]; k.tag = p[4];
@@ -81,6 +81,17 @@ final class Store {
     private static byte[] all(InputStream in) throws IOException {
         try { ByteArrayOutputStream o = new ByteArrayOutputStream(); byte[] b = new byte[8192]; int n; while ((n = in.read(b)) > 0) o.write(b, 0, n); return o.toByteArray(); } finally { in.close(); }
     }
+
+    // ---- 판 기록 ----
+    static synchronized void addRun(Context c, Tally.Run r) {
+        File f = new File(dir(c), "runs.csv"); if (f.length() > 600000) { List<Tally.Run> l = runs(c); try (Writer w = new OutputStreamWriter(new FileOutputStream(f), "UTF-8")) { for (Tally.Run x : l.subList(l.size() / 2, l.size())) w.write(x.line() + "\n"); } catch (IOException ignored) { } }
+        try (Writer w = new OutputStreamWriter(new FileOutputStream(f, true), "UTF-8")) { w.write(r.line() + "\n"); } catch (IOException e) { log(c, "판 기록 실패 " + e); } runCache = null;
+    }
+    private static List<Tally.Run> runCache;
+    static synchronized List<Tally.Run> runs(Context c) {
+        if (runCache == null) { File f = new File(dir(c), "runs.csv"); try { runCache = f.exists() ? Tally.parse(new String(all(new FileInputStream(f)), "UTF-8")) : new ArrayList<>(); } catch (IOException e) { return new ArrayList<>(); } } return runCache;
+    }
+    static synchronized void clearRuns(Context c) { new File(dir(c), "runs.csv").delete(); runCache = null; }
 
     static File dir(Context c) { File f = new File(c.getFilesDir(), "log"); f.mkdirs(); return f; }
     static String stamp() { return new SimpleDateFormat("MMdd_HHmmss", Locale.US).format(new Date()); }
