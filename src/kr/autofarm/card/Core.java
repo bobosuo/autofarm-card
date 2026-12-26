@@ -185,10 +185,10 @@ public class Core extends AccessibilityService {
     }
 
     // ---- 판 기록 ----
-    private Tally tally; private boolean tallied; private long winAt = -1; private int lastGold = -2, lastExp = -2; private final java.util.Set<Integer> picked = new java.util.LinkedHashSet<>();
+    private Tally tally; private boolean tallied; private long winAt = -1, readAt; private int lastGold = -2, lastExp = -2; private final java.util.Set<Integer> picked = new java.util.LinkedHashSet<>();
     /** 승리 화면의 숫자가 두 번 같게 읽힐 때까지 잠깐 기다렸다가 기록한다. 기다려야 하면 true. */
     private boolean tally(Frame f, long now) {
-        if (tallied) return false; if (winAt < 0) { winAt = now; lastGold = lastExp = -2; }
+        if (tallied) return false; if (winAt < 0) { winAt = now; lastGold = lastExp = -2; } else if (now - readAt < 330) return true; readAt = now; // 숫자가 올라가는 중일 수 있어 간격을 두고 비교한다
         tally.read(f.px, f.w, f.h); boolean same = tally.gold == lastGold && tally.exp == lastExp; lastGold = tally.gold; lastExp = tally.exp;
         if (!(same && tally.all()) && now - winAt < 5000) return true;
         tallied = true; SharedPreferences p = Store.prefs(this); long at = System.currentTimeMillis(), from = p.getLong("runAt", 0); p.edit().putLong("runAt", at).apply();
@@ -212,7 +212,7 @@ public class Core extends AccessibilityService {
             if (away % 4 != 0) { say("게임이 앞에 없음"); next(g, 1000); return; }
             doubt = true;
         } else away = 0;
-        if (Cap.on()) { Cap c = Cap.live; handle(c == null ? null : c.frame(), g); next(g, Math.max(80, (fight ? 600 : 330) - (SystemClock.uptimeMillis() - t))); }
+        if (Cap.on()) { Cap c = Cap.live; handle(c == null ? null : c.frame(), g); next(g, Math.max(80, (fight ? 330 : 170) - (SystemClock.uptimeMillis() - t))); }
         else if (Build.VERSION.SDK_INT >= 30) shot(g);
         else { halt("화면 공유가 끊겨 멈춤"); }
     }
@@ -230,7 +230,7 @@ public class Core extends AccessibilityService {
                     Bitmap h = Bitmap.wrapHardwareBuffer(hb, r.getColorSpace());
                     if (h != null) { Bitmap b = h.copy(Bitmap.Config.ARGB_8888, false); h.recycle(); if (b != null) { int w = b.getWidth(), k = b.getHeight(); if (buf.length != w * k) buf = new int[w * k]; int[] px = buf; b.getPixels(px, 0, w, 0, 0, w, k); b.recycle(); f = new Frame(px, w, k); } }
                 } catch (RuntimeException e) { Store.log(Core.this, "화면 변환 오류 " + e); }
-                shotFails = 0; handle(f, g); next(g, Build.VERSION.SDK_INT >= 34 ? fight ? 600 : 340 : 1010);
+                shotFails = 0; handle(f, g); next(g, Build.VERSION.SDK_INT >= 34 ? 340 : 1010);
             }
             @Override public void onFailure(int code) {
                 if (code == ERROR_TAKE_SCREENSHOT_INTERVAL_TIME_SHORT) { next(g, 400); return; }
@@ -294,7 +294,7 @@ public class Core extends AccessibilityService {
                         if (w.stop) { halt(w.why); return; }
                         if (!w.why.isEmpty()) say(w.why + (flow.runs > 0 ? " · " + flow.runs + "판" : ""));
                         int x = w.x * f.w / 720, y = w.y * f.h / 1280;
-                        if (w.fast) fast(x, y); else if (w.drag) drag(x, y, w.y2 * f.h / 1280); else if (w.tap) { if (sn.equals("no") || sn.equals("close")) unknown(f, w.y); tap(x, y, f.w, f.h); pressed(w.x, w.y, false, sn); }
+                        if (w.fast) fast(x, y); else if (w.drag) drag(x, y, w.y2 * f.h / 1280); else if (w.tap) { if (sn.equals("no") || sn.equals("close")) unknown(f, w.y); if (w.times > 1) { ui.post(() -> { if (!burst(x, y, w.times, Echo.GAP, "교환")) Store.log(this, "연타 전송 실패"); }); } else tap(x, y, f.w, f.h); pressed(w.x, w.y, false, sn); }
                         return;
                     }
                 } else if (!sizeSaid) { sizeSaid = true; Store.log(this, "9:16 화면이 아니라 카드만 고름 " + f.w + "x" + f.h); }

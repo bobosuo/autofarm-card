@@ -10,7 +10,7 @@ public class G {
   public static void main(String[] z) throws Exception { Scene s=new Scene(Files.readAllBytes(Paths.get("assets/scenes.bin"))); s.stages=new Stages(Files.readAllBytes(Paths.get("assets/map.bin"))); int bad=0; Random r=new Random(5);
     for(int n=0;n<40;n++){ Flow f=new Flow(); int[] o=Flow.DEFAULT.clone(); o[Flow.SELL]=1; if(n>0){ o[Flow.TIER]=r.nextInt(10); o[Flow.KEEP]=r.nextInt(4); for(int i=0;i<6;i++)o[Flow.GRADE+i]=r.nextInt(2); o[Flow.GRADE+r.nextInt(6)]=1; }
       boolean[] on={true,true,true,false,true,true,true,false,false,false,true,true,true,true,true,true,false,false,false,false}; if(n>1)for(int i=0;i<20;i++)on[i]=r.nextBoolean(); int keep=n>1?r.nextInt(4):3; String st="full"; StringBuilder log=new StringBuilder(); boolean confirmed=false; long t=0; String end="시간 초과"; int still=n%5==4?1:0;
-      for(int i=0;i<400;i++,t+=380){ int[] p;
+      for(int i=0;i<400;i++,t+=Integer.getInteger("dt",380)){ int[] p;
         if(st.equals("bulk")){ p=img(keep==0?"1798124513864":keep==1?"1798124505884":keep==2?"1798124497543":"1798124443603"); for(int k=0;k<20;k++){ boolean base=k<3||k>=4&&k<7||k>=10&&k<16; if(on[k]!=base) sw(p,k<4?192:k<10?372:539,302+(int)Math.round(42.65*(k<4?k:k<10?k-4:k-10)),k<4?63:k<10?81:52); } }
         else p=img(st.equals("full")?FULL:st.equals("shop")?SHOP:st.equals("sel")?SEL:st.equals("ok")?OK:st.equals("sold")?SOLD:TOWN);
         s.set(p,720,1280); Scene.Hit h=s.read(); Flow.Act a=f.step(s,h,o,t); if(a==null)continue; if(a.stop){end="멈춤: "+a.why;break;} if(!a.tap)continue;

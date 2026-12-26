@@ -10,9 +10,9 @@ final class Flow {
         {"멈추기", "팔고 계속"}, {"T1", "T1~T2", "T1~T3", "T1~T4", "T1~T5", "T1~T6", "T1~T7", "T1~T8", "T1~T9", "T1~T10"}, {"0개", "1개", "2개", "3개"}, {"-", "팔기"}, {"-", "팔기"}, {"-", "팔기"}, {"-", "팔기"}, {"-", "팔기"}, {"-", "팔기"}, {"그대로 둔다", "압축 시작 (상자 줄고 균열 보상)"}, {"30초 뒤 회색 버튼 누르기", "누르지 않고 기다리기"}, {"도망친다", "봉인 풀기 (위험)"}, {"봉인 추출 (능력치 +15%)", "즉시 충전", "경량 용기", "회복 촉매"}, Stages.NAMES, {"왼쪽 능력 남기기", "오른쪽 능력 남기기"}, {"큰 병 (상한 +1, 가득 채움)", "연금 (회복량 +20%)", "농축 (포션 소진, 2층 피해 증가)", "빈 병 도박 (포션 소진, 특수 상자)", "거절"}, {"사지 않고 출정", "10개 사기 (1,000골드)", "20개 사기 (2,000골드)", "30개 사기 (3,000골드)", "50개 사기 (5,000골드)"}, {"반지 (반지 피해 +50%, MP 비용 +50%)", "무기 (무기 피해 +50%, 반지 피해 -30%)", "방어구 (받는 피해 -30%, 이동속도 -0.5)", "거절"}, {"거절 (상자 그대로)", "수락 (일반 상자 봉인, 능력치 +50%)"}};
     private static final int[] TENS = {0, 1, 2, 3, 5}; private int bought, visits; // 이번 창에서 산 횟수, 이번 출정에서 사러 간 횟수
     int[][] echo = {{Echo.EXP, 0}}; private final Echo ex = new Echo(); // 잔향 교환 순서
-    static final class Act { boolean tap, fast, stop, shot, drag; int x, y, y2; String why = ""; }
+    static final class Act { boolean tap, fast, stop, shot, drag; int x, y, y2; String why = ""; int times = 1; }
 
-    private String last = ""; private int seen, taps, gray; private int drags, lastOff, lost, wrong, opened = -1; int cur = -1; // cur: 지금 도는 스테이지, 모르면 -1
+    private String last = ""; private int seen, taps, gray; private long seenAt, offAt, unsureAt; private String tapped = ""; private int drags, lastOff, lost, wrong, opened = -1; int cur = -1; // cur: 지금 도는 스테이지, 모르면 -1
     private long at = -100000, fastAt = -100000; int runs; private boolean counted;
     int deep; private long deepAt = -100000; // 이번 판에서 깬 심층 층수, 중간부터 봤으면 모름(-1)
     // 장비 판매: 0 안 함, 1 조건 고르기, 2 고른 장비 팔기, 3 판매 확인, 4 팔았음
@@ -22,13 +22,13 @@ final class Flow {
     /** 카드 판단으로 넘겨야 하면 null */
     Act step(Scene s, Scene.Hit h, int[] o, long now) {
         String n = h.name; Act a = new Act();
-        if (n.equals(last)) seen++; else { seen = 1; if (!n.isEmpty()) { if (!n.equals("fight") && !n.equals("fast")) taps = 0; gray = 0; } last = n; }
+        if (n.equals(last)) seen++; else { seen = 1; seenAt = now; if (!n.isEmpty()) { if (!n.equals("fight") && !n.equals("fast")) taps = 0; gray = 0; } last = n; }
         if (n.equals("deepn") && seen == 1) { if (deep >= 0 && now - deepAt > 8000) deep++; deepAt = now; } else if (n.equals("deepn")) deepAt = now; else if (n.equals("last")) deep = 10; else if (n.equals("deep1")) deep = 0;
         if (n.isEmpty()) return null; if (!n.equals("map")) drags = 0;
         if (n.equals("fight") || n.equals("win") || n.equals("deepn") || n.equals("clear")) ex.reset();
         if (n.equals("fast")) return null;
         if (n.equals("fight")) { visits = bought = 0;
-            if (o[FAST] == 0 && seen >= 3 && now - fastAt > 3500) { fastAt = now; a.fast = true; a.x = 650; a.y = 420; a.why = "빨리감기"; return a; }
+            if (o[FAST] == 0 && seen >= 3 && now - seenAt > 600 && now - fastAt > 3500) { fastAt = now; a.fast = true; a.x = 650; a.y = 420; a.why = "빨리감기"; return a; }
             return null;
         }
         if (!n.equals("win") && !n.equals("again")) counted = false;
@@ -38,11 +38,11 @@ final class Flow {
             case "brew": { int c = o[BREW]; go(a, c == 1 || c == 3 ? 238 : 483, c == 1 || c == 2 ? 659 : 1010, CHOICES[BREW][c]); break; }
             case "pless": // HP와 MP를 따로 사야 할 수 있어 세 번까지 사러 간다
                 if (o[POTION] == 0 || visits >= 3) { go(a, 469, 692, visits >= 3 ? "포션을 채우지 못해 그대로 출정" : "포션 없이 출정"); break; }
-                go(a, 242, 692, "포션 사러 가기"); if (now - at >= 1700) { visits++; bought = 0; } break;
+                go(a, 242, 692, "포션 사러 가기"); if (ready(n, now)) { visits++; bought = 0; } break;
             case "pbuy": {
                 int need = TENS[o[POTION]]; if (bought >= need) { go(a, 573, 488, "포션 구매 끝 · 닫기"); break; }
-                if (!s.potion()) { if (seen < 6) return say(a, "포션 가격 확인 중"); visits = 3; go(a, 573, 488, "포션 값이 다르거나 골드가 부족해 사지 않음"); break; }
-                go(a, 505, 678, "포션 10개 구매 " + (bought + 1) + "/" + need); if (now - at >= 1700) bought++; break; }
+                if (!s.potion()) { if (now - seenAt < 2000) return say(a, "포션 가격 확인 중"); visits = 3; go(a, 573, 488, "포션 값이 다르거나 골드가 부족해 사지 않음"); break; }
+                go(a, 505, 678, "포션 10개 구매 " + (bought + 1) + "/" + need); if (ready(n, now)) bought++; break; }
             case "exam": if (o[EXAM] == 0) go(a, 360, 889, "고대의 시험: 거절"); else go(a, 360, 792, "고대의 시험: 수락"); break;
             case "over": { int c = o[OVER]; go(a, c == 0 ? 482 : c == 1 ? 238 : 360, c < 2 ? 625 : c == 2 ? 976 : 1055, "장비 과부하: " + CHOICES[OVER][c]); break; }
             case "lab": { int c = o[LAB]; if (c == 4) go(a, 360, 1055, "물약 실험실: 거절"); else go(a, c < 2 ? 238 : 482, c == 0 || c == 2 ? 625 : 974, "물약 실험실: " + CHOICES[LAB][c]); break; }
@@ -56,8 +56,8 @@ final class Flow {
                 if (sell == 0 || sell == 4) { go(a, 606, 113, "판매처 닫기"); break; }
                 if (sell == 1) { go(a, 229, 799, "일괄 판매 열기"); break; }
                 if (sell == 3 && s.color(420, 799)[1] < 115) { sell = 4; sellRun = runs; a.why = "장비 판매 끝"; a.shot = true; return a; }
-                if (s.color(420, 799)[1] < 115) { if (++unsure < 8) return say(a, "고른 장비 확인 중"); return stop(a, "조건에 맞는 장비가 없어 멈춤 · 판매 조건을 넓혀 주세요"); }
-                go(a, 485, 799, "고른 장비 판매"); if (now - at >= 1700) { sell = 3; sellAt = now; } break;
+                if (s.color(420, 799)[1] < 115) { if (unsure(now, 2700)) return say(a, "고른 장비 확인 중"); return stop(a, "조건에 맞는 장비가 없어 멈춤 · 판매 조건을 넓혀 주세요"); }
+                go(a, 485, 799, "고른 장비 판매"); if (ready(n, now)) { sell = 3; sellAt = now; } break;
             case "bulk": if (o[SELL] == 0 || sell == 0 || sell > 2) { go(a, 606, 113, "일괄 판매 닫기"); break; } return pick(s, a, o, now);
             case "sellok":
                 if (sell != 3 || now - sellAt > 60000) { go(a, 250, 531, "판매 취소"); break; }
@@ -69,7 +69,7 @@ final class Flow {
             case "map": return map(s, a, o[STAGE], now);
             case "prep": case "prep2": {
                 int is = s.title(), want = o[STAGE]; boolean boss = n.equals("prep2");
-                if (is < 0 && seen < 8) return say(a, "스테이지 확인 중");
+                if (is < 0 && now - seenAt < 2700) return say(a, "스테이지 확인 중");
                 if (is >= 0 ? is != want : opened != want) { if (wrong >= 4) return stop(a, "스테이지를 맞추지 못해 멈춤"); go(a, 601, 16, "다른 스테이지라 닫기"); break; }
                 if (!s.freeBeer(boss)) return stop(a, "맥주가 무한이 아니라 출정하지 않고 멈춤"); wrong = 0; cur = want; go(a, 250, 1160, Stages.NAMES[want] + (boss ? " 출정" : " 일반 출정")); break; }
             case "trial": { int c = o[TRIAL]; go(a, c == 0 ? 528 : c == 1 ? 190 : 359, 530, CHOICES[TRIAL][c]); break; }
@@ -80,7 +80,7 @@ final class Flow {
             case "last": {
                 if (echo.length == 0) return stop(a, "잔향 교환을 직접 골라 주세요");
                 int e = ex.next(s, echo, now); if (e == -1) return say(a, "교환 확인 중");
-                if (e >= 0) { a.tap = true; a.x = 529; a.y = Echo.Y[e]; a.why = "잔향 → " + Echo.brief(e); a.shot = e >= 4; at = now; return a; }
+                if (e >= 0) { a.tap = true; a.x = 529; a.y = Echo.Y[e]; a.why = "잔향 → " + Echo.brief(e); a.shot = e >= 4; a.times = ex.times; at = now; return a; }
                 go(a, 360, 959, "보상 확정"); break;
             }
             case "clear": go(a, 360, 1178, "모두 챙겨 탈출"); break;
@@ -96,13 +96,13 @@ final class Flow {
             default: go(a, h.x, h.y, "거절");
         }
         // 누른 뒤 화면이 바뀔 시간을 준다. 여러 번 눌러도 그대로면 천천히 다시 시도한다.
-        if (now - at < (taps >= 5 ? 10000 : 1700)) { a.tap = false; a.why += " 확인 중"; return a; }
-        at = now; if (n.startsWith("prep") && a.y == 16) wrong++; if (++taps == 5) a.shot = true; return a;
+        if (!ready(n, now)) { a.tap = false; a.why += " 확인 중"; return a; }
+        at = now; tapped = n; if (n.startsWith("prep") && a.y == 16) wrong++; if (++taps == 5) a.shot = true; return a;
     }
     /** 지도에서 고른 스테이지가 보일 때까지 밀고, 지도가 멈춘 것을 확인한 뒤 연다. */
     private Act map(Scene s, Act a, int want, long now) {
         String name = Stages.NAMES[want]; if (now - at < 1700) return say(a, name + " 찾는 중");
-        int off = s.where(); boolean still = off != Integer.MIN_VALUE && Math.abs(off - lastOff) <= 3; lastOff = off;
+        if (now - offAt < 300) return say(a, name + " 찾는 중"); offAt = now; int off = s.where(); boolean still = off != Integer.MIN_VALUE && Math.abs(off - lastOff) <= 3; lastOff = off;
         if (off == Integer.MIN_VALUE) { // 이름표를 못 알아보면 조금 밀어 본다
             if (++lost < 12) return say(a, "지도 확인 중"); lost = 0; if (++drags > 30) return stop(a, "지도를 알아보지 못해 멈춤");
             a.drag = true; a.x = 250; a.y = drags % 12 < 6 ? 440 : 700; a.y2 = drags % 12 < 6 ? 640 : 500; at = now; return say(a, "지도 확인 중");
@@ -127,7 +127,7 @@ final class Flow {
             if (p < 0) blur = true; else if (p != (want ? 1 : 0)) { bad = i; x = bx; y = by; }
         }
         if (bad < 0) { int k = s.keep(); if (k < 0) blur = true; else if (k != o[KEEP]) { bad = 20; x = k > o[KEEP] ? 148 : 235; y = 535; } }
-        if (blur) return ++unsure < 20 ? say(a, "판매 조건 확인 중") : stop(a, "판매 조건 창을 읽지 못해 멈춤");
+        if (blur) return unsure(now, 6500) ? say(a, "판매 조건 확인 중") : stop(a, "판매 조건 창을 읽지 못해 멈춤");
         boolean any = false; for (int i = 0; i < 6; i++) any |= o[GRADE + i] == 1; if (!any) return stop(a, "팔 등급을 고르지 않아 멈춤");
         unsure = 0; at = now;
         if (bad >= 0) {
@@ -136,6 +136,9 @@ final class Flow {
         }
         a.tap = a.shot = true; a.x = 359; a.y = 811; a.why = "조건에 맞는 장비 고르기"; sell = 2; return a;
     }
+    /** 다시 눌러도 되는 때인지. 새로 뜬 창은 금방 누르고, 같은 창을 또 누를 때는 화면이 바뀔 시간을 준다. */
+    private boolean ready(String n, long now) { return now - at >= (taps >= 5 ? 10000 : n.equals(tapped) ? 1700 : 500); }
+    private boolean unsure(long now, long ms) { if (unsure++ == 0) unsureAt = now; return now - unsureAt < ms; }
     private static void go(Act a, int x, int y, String why) { a.tap = true; a.x = x; a.y = y; a.why = why; }
     private static Act say(Act a, String w) { a.why = w; return a; }
     private static Act stop(Act a, String w) { a.stop = true; a.why = w; return a; }

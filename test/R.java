@@ -7,7 +7,7 @@ public class R {
   static Reader.Slot no(int i){Reader.Slot q=s(1,i);q.score=.4f;q.gap=0;q.grade=-1;q.icon=false;return q;}
   /** 화면 목록을 차례로 보여준다. dead면 리롤 터치가 먹지 않는다. */
   static String play(int[][] hands,int free,int limit,boolean dead,int... want){ Brain b=new Brain(); b.freeLimit=limit; int h=0,rr=0,taps=0; long busy=0; Integer got=null; Set<Integer> w=new HashSet<>(); for(int x:want)w.add(x);
-    for(long t=0;t<40000&&got==null;t+=350){ Reader.Result r=new Reader.Result(); r.unit=2.15; r.slots=new Reader.Slot[3]; for(int i=0;i<3;i++)r.slots[i]=t<busy?no(i):s(hands[h][i],i); r.free=free>0&&t>=busy; r.freeX=360;r.freeY=697;
+    for(long t=0;t<40000&&got==null;t+=Integer.getInteger("dt",350)){ Reader.Result r=new Reader.Result(); r.unit=2.15; r.slots=new Reader.Slot[3]; for(int i=0;i<3;i++)r.slots[i]=t<busy?no(i):s(hands[h][i],i); r.free=free>0&&t>=busy; r.freeX=360;r.freeY=697;
       Brain.Act a=b.step(r,t,new Brain.Scorer(){public float of(int id,boolean p){return id;} public boolean want(int id){return w.contains(id);}},true);
       if(a.type==Brain.Act.REROLL){taps++; if(!dead){free--;rr++;h++;busy=t+600;}} else if(a.type==Brain.Act.TAP)got=a.id; }
     return "선택 "+got+" · 리롤 "+rr+" · 리롤 터치 "+taps; }

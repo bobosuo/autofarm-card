@@ -15,7 +15,7 @@ public class M {
     s.set(F.img("/home/claude/shots/autofarm_card_1224_183501/scene_1224_182958.jpg"),720,1280); int q0=s.title(); ck("출정 창 6-1 (원본) → "+(q0<0?"?":Stages.NAMES[q0])+" "+s.read().name,q0==Stages.HOME);
     Random r=new Random(3); int miss=0,wr=0; for(int i=0;i<300;i++){ double o=r.nextDouble()*MAX; s.set(screen(o),720,1280); int w=s.where(); if(w==Integer.MIN_VALUE)miss++; else if(Math.abs(w-o)>4){wr++; System.out.println("  틀림 "+o+" → "+w);} } ck("임의 위치 300곳: 모름 "+miss+", 틀림 "+wr,wr==0&&miss<15);
     int fail=0,most=0; double sum=0; int runs=0; for(int want=0;want<41;want++) for(int rep=0;rep<3;rep++){ double o=rep==0?0:rep==1?MAX:r.nextDouble()*MAX,v=0; Flow f=new Flow(); int[] op=Flow.DEFAULT.clone(); op[Flow.STAGE]=want; int dr=0; String end="시간 초과"; double iner=1.1+r.nextDouble()*.9;
-      for(long t=0;t<120000;t+=380){ o=Math.max(0,Math.min(MAX,o+v*.6)); v*=.4; if(Math.abs(v)<2)v=0; s.set(screen(o),720,1280); Scene.Hit h=s.read(); Flow.Act a=f.step(s,h,op,t); if(a==null){end="지도 아님 "+h.name;break;} if(a.stop){end=a.why;break;} if(a.drag){dr++; v=(a.y-a.y2)*iner;}
+      for(long t=0;t<120000;t+=Integer.getInteger("dt",380)){ o=Math.max(0,Math.min(MAX,o+v*.6)); v*=.4; if(Math.abs(v)<2)v=0; s.set(screen(o),720,1280); Scene.Hit h=s.read(); Flow.Act a=f.step(s,h,op,t); if(a==null){end="지도 아님 "+h.name;break;} if(a.stop){end=a.why;break;} if(a.drag){dr++; v=(a.y-a.y2)*iner;}
         if(a.tap){ double wy=a.y+o; end=Math.abs(wy-(s.stages.y(want)-45))<=8&&Math.abs(a.x-s.stages.x(want))<3&&a.y>=150&&a.y<764?"성공":"엉뚱한 자리 "+a.x+","+a.y; break; } }
       runs++; sum+=dr; most=Math.max(most,dr); if(!end.equals("성공")){fail++; System.out.println("  "+Stages.NAMES[want]+" "+rep+" "+end+" 밀기 "+dr);} } ck("41곳 × 3번 찾아가기 "+(runs-fail)+"/"+runs+", 밀기 평균 "+Math.round(sum/runs*10)/10.+"번, 가장 많이 "+most+"번",fail==0);
     // 출정 창: 다른 스테이지면 닫고, 맞으면 출정. 판이 끝나면 같은 곳은 다시 플레이, 바뀌었으면 로비로
@@ -25,5 +25,5 @@ public class M {
     { Flow g=new Flow(); int[] q=Flow.DEFAULT.clone(); s.set(G.img("1798173068483"),720,1280); Flow.Act c=run(g,s,q,0); ck("버튼 두 개짜리 승리 화면: "+c.why+" "+c.x,c.tap&&Math.abs(c.x-485)<6); g=new Flow(); g.cur=q[Flow.STAGE]; c=run(g,s,q,0); ck("버튼 두 개짜리 승리 화면: "+c.why+" "+c.x,c.tap&&Math.abs(c.x-232)<6); }
     s.set(G.img("1798165165073"),720,1280); op[Flow.STAGE]=6; a=run(f,s,op,120000); ck("보스 스테이지 "+a.why,a.tap&&a.y==1160);
     System.out.println("실패 "+bad); }
-  static Flow.Act run(Flow f,Scene s,int[] op,long t0){ Flow.Act a=null; for(int i=0;i<14;i++){ a=f.step(s,s.read(),op,t0+i*380); if(a!=null&&(a.tap||a.stop))return a; } return a; }
+  static Flow.Act run(Flow f,Scene s,int[] op,long t0){ Flow.Act a=null; for(int i=0;i<14;i++){ a=f.step(s,s.read(),op,t0+i*Integer.getInteger("dt",380)); if(a!=null&&(a.tap||a.stop))return a; } return a; }
 }

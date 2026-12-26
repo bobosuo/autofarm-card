@@ -1,7 +1,7 @@
 {
- "code": 33,
- "name": "0.14.1",
- "file": "AutoFarmCard_v0.14.1.apk",
- "sha256": "fd87b127b5598e4a09cff31578323e870601720b9814eef354b8260bf27ac297",
- "notes": "점검용 연타 시험"
+ "code": 34,
+ "name": "0.15.0",
+ "file": "AutoFarmCard_v0.15.0.apk",
+ "sha256": "6847bf6f3d56ff6f447e069a04597f23c5acc8c489b5a1ee58567d65c2b75cd4",
+ "notes": "잔향 교환 연타, 카드 선택과 창 넘기기 속도 개선"
 }

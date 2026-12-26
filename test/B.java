@@ -15,8 +15,8 @@ public class B {
     void tap(int x,long t){ if(!open||t<busy)return; if(lose>0){lose--;return;} int i=Math.round((x-180)/180f); int id=c[i];
       if(got.size()==3){ if(i==1){got.add(legend);} } else got.add(id);
       busy=t+700; if(got.size()>=want)open=false; } }
-  static void run(String name,Game g,int... expect){ Brain b=new Brain(); long t=0; int taps=0; for(;t<60000&&g.open;t+=350){Brain.Act a=b.step(g.see(t),t,(id,p)->id,true); if(a.type==Brain.Act.TAP){taps++;g.tap(a.x,t+100);}}
-    for(int k=0;k<14;k++,t+=350)b.step(g.see(t),t,(id,p)->id,true);
+  static void run(String name,Game g,int... expect){ Brain b=new Brain(); long t=0; int taps=0; for(;t<60000&&g.open;t+=Integer.getInteger("dt",350)){Brain.Act a=b.step(g.see(t),t,(id,p)->id,true); if(a.type==Brain.Act.TAP){taps++;g.tap(a.x,t+100);}}
+    for(int k=0;k<14;k++,t+=Integer.getInteger("dt",350))b.step(g.see(t),t,(id,p)->id,true);
     List<Integer> e=new ArrayList<>(); for(int x:expect)e.add(x); boolean ok=!g.open&&(expect.length==0||new ArrayList<>(g.got).equals(e)); total++; if(!ok)fails++;
     if(!ok||total%200==1)System.out.println((ok?"ok   ":"FAIL ")+name+" 받음="+g.got+" 확인="+b.picks+" 터치="+taps+" 끝="+t+"ms"); }
   public static void main(String[] z){ for(long k=0;k<200;k++){
@@ -29,5 +29,5 @@ public class B {
     run("강화 두 장",new Game(new int[]{198,209},1,0,0,false,k),209);
     run("못 읽은 카드가 남음",new Game(new int[]{99,60,30},3,0,0,true,k)); }
     // 전투 중 잡음만 있을 때는 절대 누르지 않는다
-    Brain b=new Brain();Random r=new Random(1);int bad=0; for(int i=0;i<200000;i++){Reader.Result q=new Reader.Result();q.unit=2.15;q.slots=new Reader.Slot[3];for(int j=0;j<3;j++)q.slots[j]=s(1+r.nextInt(226),180+180*j,-1,false,.35f+r.nextFloat()*.36f,r.nextFloat()*.05f); if(b.step(q,i*350L,(id,p)->id,true).type==1)bad++;}
+    Brain b=new Brain();Random r=new Random(1);int bad=0; for(int i=0;i<200000;i++){Reader.Result q=new Reader.Result();q.unit=2.15;q.slots=new Reader.Slot[3];for(int j=0;j<3;j++)q.slots[j]=s(1+r.nextInt(226),180+180*j,-1,false,.35f+r.nextFloat()*.36f,r.nextFloat()*.05f); if(b.step(q,i*(long)Integer.getInteger("dt",350),(id,p)->id,true).type==1)bad++;}
     System.out.println("전투 잡음 20만 화면에서 잘못 누른 횟수 "+bad); System.out.println("실패 "+fails+" / "+total); } }

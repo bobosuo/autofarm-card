@@ -19,7 +19,7 @@ public final class Brain {
     public int freeLimit, goldLimit, goldUsed; // 선택창마다 무료 리롤 수, 한 판 골드 리롤 수
     public static final int BANS = 3, KEYBANS = 1; // 게임의 한 판 밴 횟수
     public boolean banOn; public int banUsed, keyBanUsed; private long banAt = -1; private int banId, banMiss; private boolean banKey;
-    private int alone; private long aloneAt = -1;
+    private int alone; private long aloneAt = -1, aloneSince, missAt = -1; private long[] litAt = new long[0];
     private int freeUsed, freeMiss, goldHere; private final Set<Integer> before = new HashSet<>();
 
     public void reset() { prev = new int[0]; run = lit = new int[0]; closed(); picks = goldUsed = banUsed = keyBanUsed = 0; backoff = -1; }
@@ -31,7 +31,7 @@ public final class Brain {
 
     public Act step(Reader.Result r, long now, Scorer sc, boolean blind) {
         Act a = new Act(); Reader.Slot[] s = r.slots; int n = s.length;
-        if (prev.length != n) { prev = new int[n]; run = new int[n]; lit = new int[n]; }
+        if (prev.length != n) { prev = new int[n]; run = new int[n]; lit = new int[n]; litAt = new long[n]; }
         List<Reader.Slot> ok = new ArrayList<>(); int unread = 0, framed = 0, colored = 0; boolean anyIcon = false;
         for (int i = 0; i < n; i++) {
             boolean f = s[i].fair() || s[i].strong();
@@ -39,7 +39,7 @@ public final class Brain {
             // 이 창에서 이미 확인한 이름이면 한 번만 다시 보여도 인정한다.
             if (f && known.contains(s[i].id) || run[i] >= (s[i].strong() ? 2 : 3)) ok.add(s[i]);
             else unread++;
-            lit[i] = s[i].grade >= 0 ? lit[i] + 1 : 0;
+            if (s[i].grade < 0) lit[i] = 0; else { if (lit[i] == 0) litAt[i] = now; if (lit[i] < 2 || now - litAt[i] >= 650) lit[i]++; }
             if (s[i].grade >= 0 && s[i].icon) framed++; if (s[i].grade >= 0) colored++;
             if (s[i].icon && s[i].grade >= 0) anyIcon = true;
         }
@@ -51,7 +51,7 @@ public final class Brain {
         // 카드가 한 장뿐이면(키스톤 강화 따위) 이름을 몰라도 고를 것이 그것뿐이다.
         boolean only = r.lone && n == 3 && tapId == 0 && banId == 0; for (Reader.Slot q : ok) only &= q == s[1];
         if (only) {
-            if (++alone < 4 || now < aloneAt) { a.why = "카드 한 장 확인 중"; return a; }
+            if (alone++ == 0) aloneSince = now; if (alone < 4 || now - aloneSince < 1200 || now < aloneAt) { a.why = "카드 한 장 확인 중"; return a; }
             if (aloneAt < 0) picks++; aloneAt = now + 2500; a.type = Act.TAP; a.id = s[1].fair() ? s[1].id : 0; a.x = 360; a.y = s[1].y + (int) (12 * r.unit); a.why = "카드가 한 장뿐"; a.fresh = true; return a;
         }
         alone = 0; if (aloneAt >= 0 && now > aloneAt + 3000) aloneAt = -1;
@@ -75,12 +75,15 @@ public final class Brain {
         boolean added = false; for (Reader.Slot q : ok) added |= known.add(q.id);
         if (added && exhausted >= 0) { exhausted = -1; strikes = 0; }
 
-        if (tapAt >= 0 && now - tapAt < (tapId == 0 ? 1600 : COOL)) { a.why = "선택 확인 중"; return a; }
+        // 누른 카드의 밴 표시가 꺼졌거나 카드가 치워졌고 나머지는 고를 수 있으면, 더 기다리지 않고 다음 카드로 간다.
+        boolean gone = false; if (tapId != 0 && anyIcon) { Reader.Slot t = null; for (Reader.Slot q : ok) if (q.id == tapId) t = q; if (t != null) missAt = -1; else if (missAt < 0) missAt = now;
+            gone = t != null ? !t.icon && now - tapAt >= 450 : now - tapAt >= 900 && now - missAt >= 450; } else missAt = -1;
+        if (!gone && tapAt >= 0 && now - tapAt < (tapId == 0 ? 1600 : COOL)) { a.why = "선택 확인 중"; return a; }
         if (tapId != 0) {
             Reader.Slot t = null; for (Reader.Slot q : ok) if (q.id == tapId) t = q;
             boolean stay = t != null && (t.icon || !icons && tapN < 2);
             if (stay && tapN < 3) return tap(a, t, r.unit, now, "다시 누름");
-            if (t == null && now - tapAt < 2200) { a.why = "선택 확인 중"; return a; }
+            if (!gone && t == null && now - tapAt < 2200) { a.why = "선택 확인 중"; return a; }
             if (stay) done.add(tapId); else confirm(tapId);
             tapId = 0; tapN = 0; stepAt = now;
         }
@@ -131,14 +134,15 @@ public final class Brain {
         if (colored == 0 && !anyIcon && now - Math.max(since, stepAt) < 8000) { // 등급 테두리도 없고 이름도 흐리면 승리 화면 같은 다른 그림일 수 있다
             boolean sure = false; for (Reader.Slot q : can) sure |= q.strong(); if (!sure) { a.why = "카드인지 확인 중"; return a; }
         }
-        if (unread > 0 && now - Math.max(since, stepAt) < UNREAD_WAIT) { a.why = "나머지 카드 확인 중"; return a; }
+        long ref = Math.max(since, stepAt); if (ref != refAt) { refAt = ref; looks = 0; } looks++;
+        if (unread > 0 && unsure(now, 1)) { a.why = "나머지 카드 확인 중"; return a; }
         Reader.Slot b = null; float bv = 0; boolean plus = n == 2;
         for (Reader.Slot q : can) {
             float v = sc.of(q.id, plus);
             if (b == null || v > bv || v == bv && q.grade > b.grade) { b = q; bv = v; }
         }
         // 방금까지 보이던 더 좋은 카드가 잠깐 안 읽히면 조금 더 기다린다.
-        if (now - Math.max(since, stepAt) < 2 * UNREAD_WAIT) for (int id : known) {
+        if (unsure(now, 2)) for (int id : known) {
             boolean seen = done.contains(id); for (Reader.Slot q : ok) seen |= q.id == id;
             if (!seen && sc.of(id, plus) > bv) { a.why = "더 좋은 카드 재확인 중"; return a; }
         }
@@ -176,6 +180,9 @@ public final class Brain {
         a.type = Act.BAN; a.id = banId = q.id; a.x = q.ix; a.y = q.iy; a.fresh = banMiss == 0; a.why = banKey ? "키스톤 밴 " + keyBanUsed + "/" + KEYBANS : "밴 " + banUsed + "/" + BANS;
         known.remove(q.id); tapId = tapN = 0; tapAt = now; exhausted = -1; icons = announced = false; return a;
     }
+    private long refAt = -2; private int looks;
+    /** 안 읽힌 카드를 더 기다릴지. 시간이 다 됐거나, 화면을 여덟 번 넘게 봤는데도 그대로면 그만 기다린다. */
+    private boolean unsure(long now, int k) { long e = now - refAt; return e < k * UNREAD_WAIT && !(looks >= 9 * k && e >= 1300 * k); }
     private static int level(List<Reader.Slot> ok) { int y = 0; for (Reader.Slot q : ok) y += q.y; return y / ok.size(); }
     private Act tap(Act a, Reader.Slot q, double u, long now, String why) {
         // 제목 바로 아래 설명 부분을 누른다. 왼쪽 위 밴 표시와 오른쪽 아래 물음표를 피하는 위치다.
