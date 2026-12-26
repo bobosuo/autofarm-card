@@ -43,7 +43,9 @@ final class Flow {
                 go(a, 242, 692, "포션 사러 가기"); if (ready(n, now)) { visits++; bought = 0; } break;
             case "pbuy": {
                 int need = TENS[o[POTION]]; if (bought >= need) { go(a, 573, 488, "포션 구매 끝 · 닫기"); break; }
-                if (!s.potion()) { if (now - seenAt < 2000) return say(a, "포션 가격 확인 중"); visits = 3; go(a, 573, 488, "포션 값이 다르거나 골드가 부족해 사지 않음"); break; }
+                if (!s.potion()) { // 가득 차면 구매 버튼이 어두워진다. 산 직후에도 잠깐 그렇게 보이므로 조금 기다려 본다.
+                    if (unsure(now, 1500)) return say(a, "포션 가격 확인 중"); if (bought == 0) visits = 3; go(a, 573, 488, bought > 0 ? "포션을 더 살 수 없어 닫기" : "포션 값이 다르거나 골드가 부족해 사지 않음"); break; }
+                unsure = 0;
                 go(a, 505, 678, "포션 10개 구매 " + (bought + 1) + "/" + need); if (ready(n, now)) bought++; break; }
             case "exam": if (o[EXAM] == 0) go(a, 360, 889, "고대의 시험: 거절"); else go(a, 360, 792, "고대의 시험: 수락"); break;
             case "over": { int c = o[OVER]; go(a, c == 0 ? 482 : c == 1 ? 238 : 360, c < 2 ? 625 : c == 2 ? 976 : 1055, "장비 과부하: " + CHOICES[OVER][c]); break; }

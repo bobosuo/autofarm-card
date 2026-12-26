@@ -1,7 +1,7 @@
 {
- "code": 37,
- "name": "0.16.0",
- "file": "AutoFarmCard_v0.16.0.apk",
- "sha256": "4a25ecee29a5673cc29b8f34cf27cf91a8c3a7f28c4d86cf542e791eafef4e66",
- "notes": "던전에서 만나는 창 7종 추가 (운명의 제단, 밀수꾼의 계약·보관함, 황금 질주, 피의 계약, 재의 정련소, 축복 변이)"
+ "code": 38,
+ "name": "0.16.1",
+ "file": "AutoFarmCard_v0.16.1.apk",
+ "sha256": "607977617c454abfdcd98ed019bb48fdb5a8f023949dd1a10a0039bb7d0df459",
+ "notes": "포션이 가득 차면 구매 창에서 멈추던 문제 수정"
 }

@@ -114,7 +114,7 @@ final class Scene {
             Hit w = find("win", 34, 5, 5); if (!w.name.isEmpty()) { h = w; break; } // 버튼이 셋이면 왼쪽에, 둘이면 조금 오른쪽에 있다
         }
         if (h.name.equals("warn") && color(233, 660)[2] < 90 || h.name.equals("prep") && !green(320, 1170) || h.name.equals("prep2") && !green(250, 1165) || h.name.equals("clear") && !green(200, 1190) || h.name.equals("camp") && !green(180, 1234) || h.name.equals("cont") && !green(230, 683)
-            || h.name.equals("pless") && (!green(180, 692) || color(400, 692)[0] < 115) || h.name.equals("pbuy") && !green(165, 690)
+            || h.name.equals("pless") && (!green(180, 692) || color(400, 692)[0] < 115)
             || h.name.equals("exam") && !green(200, 792) || h.name.equals("over") && (!green(170, 625) || !green(415, 625) || !green(290, 976))
             || h.name.equals("lab") && (!green(170, 625) || !green(415, 974)) || h.name.equals("brew") && (!green(170, 659) || !green(415, 1010)) || h.name.equals("rift") && !green(200, 795) || h.name.equals("full") && !green(400, 731) || h.name.equals("sellok") && (!green(400, 531) || !near("shop"))
             || h.name.equals("bulk") && !green(150, 799) || h.name.equals("shop") && color(150, 799)[1] < 74
