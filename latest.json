@@ -1,7 +1,7 @@
 {
- "code": 29,
- "name": "0.11.0",
- "file": "AutoFarmCard_v0.11.0.apk",
- "sha256": "fb8362e4eded01a2aa76e19d8b4f6978693633ffa7c98add3dac93e8b4f226d5",
- "notes": "출정할 때 포션이 부족하면 사고 출정 (처음 설정: 10개, 1,000골드)"
+ "code": 30,
+ "name": "0.12.0",
+ "file": "AutoFarmCard_v0.12.0.apk",
+ "sha256": "a9036f69b70f315c2a139224bde056a92af2850da0839557cd0b4c86bf854f25",
+ "notes": "디스코드 알림, 모르는 창에서 스스로 빠져나오기"
 }

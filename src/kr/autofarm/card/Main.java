@@ -15,7 +15,7 @@ import java.util.*;
 public class Main extends Activity {
     static final int BG = 0xFF0C151C, PANEL = 0xFF15232D, INK = 0xFFE6EEF2, DIM = 0xFF93A7B3, KEY = 0xFF5CE6CC;
     static final int[] GC = {0xFFB4B9C4, 0xFF6DB0DC, 0xFFC08BE6, 0xFFFBB737, 0xFF84F2EC};
-    private float d; private TextView acc, cap, state, logs; private final TextView[] bb = new TextView[3]; private TextView go, mix, gold, ban, up; private LinearLayout probe, gr; private final TextView[] fh = new TextView[5]; private final LinearLayout[] fb = new LinearLayout[5]; private TextView recs, bell; private final TextView[] gb = new TextView[6]; private TextView touch, blind, col, roll, help, auto; private final TextView[] ob = new TextView[Flow.NAMES.length]; private int gf = -1; private BaseAdapter ad;
+    private float d; private TextView acc, cap, state, logs; private final TextView[] bb = new TextView[3]; private TextView go, mix, gold, ban, up; private LinearLayout probe, gr; private final TextView[] fh = new TextView[5]; private final LinearLayout[] fb = new LinearLayout[5]; private TextView recs, bell, disc; private final TextView[] gb = new TextView[6]; private TextView touch, blind, col, roll, help, auto; private final TextView[] ob = new TextView[Flow.NAMES.length]; private int gf = -1; private BaseAdapter ad;
     private final List<Store.Card> list = new ArrayList<>(); private String q = ""; private final Handler h = new Handler(Looper.getMainLooper());
 
     @Override protected void onCreate(Bundle b) {
@@ -49,6 +49,7 @@ public class Main extends Activity {
 
         f = fold(head, 3); // 앱 관리
         bell = button(v -> bell()); f.addView(bell);
+        disc = button(v -> disc()); f.addView(disc);
         up = button(v -> Up.check(this, m -> { if (!isDestroyed()) up.setText(m); })); f.addView(up); up.setText("업데이트 확인 · 지금 " + Up.name(this));
         TextView ex = button(v -> export()); ex.setText("기록과 화면 사진을 다운로드 폴더에 저장"); f.addView(ex);
         cap = button(v -> { if (Cap.on()) { stopService(new Intent(this, Cap.class)); h.postDelayed(this::sync, 300); } else share(); }); f.addView(cap);
@@ -159,7 +160,7 @@ public class Main extends Activity {
         bar(1, "자동 진행", Store.auto ? Flow.CHOICES[Flow.REPEAT][Store.opt[Flow.REPEAT]] : "꺼짐");
         StringBuilder sg = new StringBuilder(); for (int i = 0; i < 6; i++) if (Store.opt[Flow.GRADE + i] == 1) sg.append(sg.length() > 0 ? "·" : "").append(Flow.NAMES[Flow.GRADE + i]);
         bar(2, "장비 판매", Store.auto && Store.opt[Flow.SELL] == 1 ? (sg.length() == 0 ? "등급 안 고름" : sg + " " + Flow.CHOICES[Flow.TIER][Store.opt[Flow.TIER]]) : "안 함"); bar(3, "앱 관리", Up.name(this)); List<Tally.Run> rl = Store.runs(this); bar(4, "판 기록", Tally.today(rl, System.currentTimeMillis())); if (fb[4].getVisibility() == View.VISIBLE) recs.setText(Tally.report(rl));
-        boolean bo = getSystemService(android.app.NotificationManager.class).areNotificationsEnabled(); set(bell, bo ? "멈춤 알림: 켜짐" : "멈춤 알림: 꺼짐 (누르면 켜기)", bo);
+        boolean bo = getSystemService(android.app.NotificationManager.class).areNotificationsEnabled(); set(bell, bo ? "멈춤 알림: 켜짐" : "멈춤 알림: 꺼짐 (누르면 켜기)", bo); boolean dk = !Store.prefs(this).getString("hook", "").isEmpty(); set(disc, dk ? "디스코드 알림: 연결됨" : "디스코드 알림: 꺼짐 (누르면 연결)", dk);
         set(touch, Store.touch ? "실제 터치: 켜짐" : "실제 터치: 꺼짐 (고를 카드만 알려 줌)", Store.touch);
         set(blind, Store.blind ? "이름을 못 읽으면: 높은 등급 선택" : "이름을 못 읽으면: 누르지 않고 기다림", Store.blind);
         set(col, Store.collect ? "화면 수집: 켜짐 (터치 안 함)" : "화면 수집: 꺼짐", Store.collect);
@@ -186,6 +187,17 @@ public class Main extends Activity {
         startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()));
     }
     private boolean asked;
+    /** 디스코드 웹후크 주소를 넣고, 시험 글을 보내 본 뒤에 저장한다. */
+    private void disc() {
+        SharedPreferences p = Store.prefs(this); boolean on = !p.getString("hook", "").isEmpty();
+        EditText e = new EditText(this); e.setHint("https://discord.com/api/webhooks/..."); e.setTextSize(13); e.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_URI); e.setTag("hook");
+        ClipData cd = getSystemService(android.content.ClipboardManager.class).getPrimaryClip(); String c = cd == null || cd.getItemCount() == 0 ? null : Hook.clean(String.valueOf(cd.getItemAt(0).coerceToText(this))); if (c != null) e.setText(c);
+        AlertDialog.Builder b = new AlertDialog.Builder(this).setTitle("디스코드로 알림 받기").setMessage(on ? "연결돼 있어요. 바꾸려면 새 웹후크 주소를 넣으세요." : "디스코드 채널의 웹후크 주소를 붙여넣으세요. 시험 글을 한 번 보내요. 이 주소는 다른 사람에게 알려 주지 마세요.").setView(e)
+            .setPositiveButton("연결", (x, w) -> { String u = Hook.clean(e.getText().toString()); if (u == null) { Toast.makeText(this, "웹후크 주소가 아니에요. discord.com/api/webhooks/ 로 시작해야 해요.", Toast.LENGTH_LONG).show(); return; } set(disc, "디스코드에 시험 글 보내는 중", false);
+                new Thread(() -> { String r = Hook.send(u, "✅ 오토팜 카드가 연결됐어요. 매크로가 멈추면 여기로 알려 드릴게요."); h.post(() -> { if (r == null) p.edit().putString("hook", u).apply(); Toast.makeText(this, r == null ? "연결됐어요. 디스코드를 확인해 보세요." : "연결하지 못했어요 · " + r, Toast.LENGTH_LONG).show(); sync(); }); }).start(); })
+            .setNegativeButton("닫기", null);
+        if (on) b.setNeutralButton("연결 끊기", (x, w) -> { p.edit().remove("hook").apply(); sync(); }); b.show();
+    }
     private void export() {
         if (Build.VERSION.SDK_INT < 29 && checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE) != android.content.pm.PackageManager.PERMISSION_GRANTED) { requestPermissions(new String[]{android.Manifest.permission.WRITE_EXTERNAL_STORAGE}, 8); return; }
         new Thread(() -> { String m; try { m = "다운로드 폴더에 저장: " + Store.export(getApplicationContext()); } catch (Exception e) { m = "저장 실패: " + e.getMessage(); } String s = m; h.post(() -> Toast.makeText(this, s, Toast.LENGTH_LONG).show()); }).start();

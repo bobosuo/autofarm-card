@@ -117,7 +117,7 @@ public class Core extends AccessibilityService {
         start(0, 0);
     }
     private void start(int runs, int picks) {
-        long g = ++gen; running = true; waiting = false; shotFails = 0; idle = 0; once.removeCallbacks(retry); if (runs + picks == 0) { Store.prefs(this).edit().putLong("runAt", System.currentTimeMillis()).putInt("retries", 0).apply(); key = ""; progress = 0; picked.clear(); told = false; quiet(); } if (progress == 0) progress = SystemClock.uptimeMillis();
+        long g = ++gen; running = true; waiting = false; shotFails = 0; idle = 0; once.removeCallbacks(retry); if (runs + picks == 0) { Store.prefs(this).edit().putLong("runAt", System.currentTimeMillis()).putInt("retries", 0).apply(); key = ""; progress = 0; picked.clear(); told = false; quiet(); } if (progress == 0) progress = SystemClock.uptimeMillis(); if (runs + picks == 0 || gain == 0) { gain = SystemClock.uptimeMillis(); gainKey = picks + "/" + runs; esc = 0; }
         Store.log(this, "시작 · " + Store.deckName() + " " + Store.names() + " · 무료 리롤 " + (Store.rerolls > 0 ? "항상" : "끔") + " · 골드 리롤 " + Store.GOLD[Store.gold] + " · 자동 " + (Store.auto ? java.util.Arrays.toString(Store.opt) : "끔") + (Store.collect ? " · 화면 수집" : " · 터치 " + (Store.touch ? "켬" : "끔")) + " · 잔향 " + Echo.text(Store.echo) + " · 스테이지 " + Stages.NAMES[Store.opt[Flow.STAGE]] + " · 화면 " + (Cap.on() ? "공유" : "접근성"));
         work.post(() -> { if (g != gen) return; brain.reset(); brain.picks = picks; if (runs + picks > 0) { SharedPreferences o = Store.prefs(this); brain.goldUsed = o.getInt("onGold", 0); brain.banUsed = o.getInt("onBan", 0); brain.keyBanUsed = o.getInt("onKeyBan", 0); } flow.reset(); flow.runs = runsSeen = runs; if (runs + picks > 0) flow.deep = -1; if (runs + picks > 0) flow.cur = Store.prefs(this).getInt("onStage", -1); if (!Store.collect) beat(true); lost = 0; prevT = null; oddSaved = sizeSaid = false; moved = SystemClock.uptimeMillis(); col = new Collect(); loop(g); }); say("게임 화면 확인 중");
     }
@@ -140,21 +140,33 @@ public class Core extends AccessibilityService {
 
     // ---- 알림 ----
     private void alert(String title, String text) {
-        Store.log(this, "알림: " + title + " · " + text);
+        Store.log(this, "알림: " + title + " · " + text); String hook = Store.prefs(this).getString("hook", ""); if (!hook.isEmpty()) { Store.prefs(this).edit().putBoolean("sent", true).commit(); Hook.later(hook, "🔴 **" + title + "**\n" + text, r -> { if (r != null) Store.log(this, "디스코드로 보내지 못함 · " + r); }); }
         try {
             NotificationManager m = getSystemService(NotificationManager.class); if (Build.VERSION.SDK_INT >= 26) m.createNotificationChannel(new NotificationChannel("alert", "멈춤 알림", NotificationManager.IMPORTANCE_HIGH));
             Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, "alert") : new Notification.Builder(this).setPriority(Notification.PRIORITY_HIGH);
             m.notify(3, b.setSmallIcon(R.drawable.ic).setContentTitle(title).setContentText(text).setStyle(new Notification.BigTextStyle().bigText(text)).setAutoCancel(true).setContentIntent(PendingIntent.getActivity(this, 0, new Intent(this, Main.class), PendingIntent.FLAG_IMMUTABLE)).build());
         } catch (RuntimeException e) { Store.log(this, "알림 실패 " + e); }
     }
+    /** 알림을 보낸 뒤 다시 진행되면 한 번 알려 준다. */
+    private void fine() { if (!Store.prefs(this).getBoolean("sent", false)) return; Store.prefs(this).edit().putBoolean("sent", false).apply(); String hook = Store.prefs(this).getString("hook", ""); if (!hook.isEmpty()) Hook.later(hook, "🟢 다시 진행하고 있어요 · " + (flow.cur < 0 ? "" : Stages.NAMES[flow.cur] + " · ") + flow.runs + "판", r -> { }); }
     private void quiet() { try { getSystemService(NotificationManager.class).cancel(3); } catch (RuntimeException ignored) { } }
 
     // ---- 진행 확인 ----
     static final long STUCK = 300000; private String key = ""; private volatile long progress; private boolean told; private volatile int idle; private int ax = -99, ay = -99;
     /** 창, 고른 카드 수, 판 수 가운데 하나라도 바뀌면 진행한 것이다. */
+    private String gainKey = ""; private volatile long gain; private int esc; private long escAt; private int escX = -99, escY = -99; private boolean slow;
     private void moved(String scene) {
+        String gk = brain.picks + "/" + flow.runs; if (!gk.equals(gainKey)) { gainKey = gk; gain = SystemClock.uptimeMillis(); esc = 0; if (slow) { slow = false; told = false; quiet(); } fine(); }
         String k = (scene.equals("fight") || scene.equals("fast") ? "" : scene) + "/" + brain.picks + "/" + flow.runs; if (k.equals(key)) return;
-        key = k; progress = SystemClock.uptimeMillis(); idle = 0; if (host != null) host.good(); if (told) { told = false; quiet(); } SharedPreferences p = Store.prefs(this); if (p.getInt("retries", 0) > 0) { p.edit().putInt("retries", 0).apply(); quiet(); }
+        key = k; progress = SystemClock.uptimeMillis(); idle = 0; if (host != null) host.good(); if (told && !slow) { told = false; quiet(); } SharedPreferences p = Store.prefs(this); if (p.getInt("retries", 0) > 0) { p.edit().putInt("retries", 0).apply(); quiet(); }
+    }
+    /** 모르는 창에서 1분 반 동안 진행이 없으면 X를 눌러 닫는다. 카드 선택이나 판 끝이 없이 다섯 번 닫았으면 그만두고 알린다. */
+    private boolean escape(Frame f, String sn, long now, boolean fit) {
+        if (!fit || !sn.isEmpty() || !Store.auto || !Store.touch || now - progress < 90000 || now - escAt < 6000 || esc > 5) return false;
+        escAt = now; int[] x = scene.xButton(); if (x == null) { escX = -99; return false; }
+        if (Math.abs(x[0] - escX) > 4 || Math.abs(x[1] - escY) > 4) { escX = x[0]; escY = x[1]; return false; } // 두 번 같은 자리에 보일 때만
+        if (++esc > 5) { if (!told) { told = slow = true; alert("모르는 창에서 빠져나오지 못했어요", "다섯 번 닫았는데 같은 자리로 돌아와요. 화면을 확인해 주세요."); } return false; }
+        escX = -99; Store.log(this, "모르는 창을 X로 닫음 " + esc + "번째 · " + x[0] + "," + x[1]); Store.shot(this, f.px, f.w, f.h, "odd", 60, 90); tap(x[0] * f.w / 720, x[1] * f.h / 1280, f.w, f.h); return true;
     }
     /** 누른 뒤에도 화면이 그대로인 횟수를 센다. 잔향 교환은 같은 자리를 여러 번 누르는 것이 정상이라 뺀다. */
     private void pressed(int x, int y, boolean card, String scene) {
@@ -180,6 +192,7 @@ public class Core extends AccessibilityService {
     private void loop(long g) {
         if (!running || g != gen) return; long t = SystemClock.uptimeMillis(); if (t - beatAt > 15000 && !Store.collect) beat(true);
         if (t - progress > STUCK && !told && !Store.collect) { told = true; alert("5분째 진행이 없어요", "지금 상태: " + status + ". 화면을 확인해 주세요."); }
+        else if (gain > 0 && t - gain > 900000 && !told && !Store.collect) { told = slow = true; alert("15분째 카드 선택도 판 끝도 없어요", "지금 상태: " + status + ". 화면을 확인해 주세요."); }
         String p = front();
         doubt = false;
         if (!p.isEmpty() && !p.equals(GAME) && t > trust) {
@@ -276,6 +289,7 @@ public class Core extends AccessibilityService {
                     }
                 } else if (!sizeSaid) { sizeSaid = true; Store.log(this, "9:16 화면이 아니라 카드만 고름 " + f.w + "x" + f.h); }
             }
+            if (escape(f, sn, now, fit)) return;
             Reader.Result r = fight ? new Reader.Result() : reader.read(f.px, f.w, f.h); // 전투 중에는 카드 글자를 찾지 않는다
             if (g != gen) return;
             brain.freeLimit = Store.touch ? Store.rerolls : 0; brain.goldLimit = Store.touch ? Store.GOLD[Store.gold] : 0; brain.banOn = Store.touch && Store.ban;

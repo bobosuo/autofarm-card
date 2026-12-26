@@ -32,4 +32,13 @@ public class WatchTest {
     Main a=Robolectric.buildActivity(Main.class).setup().get(); TextView[] fh=(TextView[])get(a,"fh"); fh[4].performClick(); ShadowLooper.idleMainLooper(); System.out.println(fh[4].getText()+"\n"+((TextView)get(a,"recs")).getText()+"\n"+((TextView)get(a,"bell")).getText());
     Assert.assertTrue(((TextView)get(a,"recs")).getText().toString().contains("24.7만")); ((TextView)get(a,"bell")).performClick();
   }
+  @Test public void 모르는창빠져나오기() throws Exception {
+    Svc v=Robolectric.buildService(Svc.class).create().get(); Core s=(Core)get(v,"core"); Store.load(s); Store.auto=Store.touch=true; Store.collect=false; Store.shuffle=false; Store.decks.get(0).clear(); Store.decks.get(0).add(64); Store.cur=0; Store.save(s); m(s,"setup").invoke(s); ShadowLooper.idleMainLooper(); s.begin(); Assert.assertTrue(Core.running); long g=(Long)get(s,"gen"); Shadows.shadowOf(((HandlerThread)get(s,"th")).getLooper()).idle();
+    java.io.File w=null; for(java.io.File x:new java.io.File("/home/claude/shots/m").listFiles()) if(x.getName().contains("1798253185295")) w=x; int[] p=img(w.getPath()); for(int y=555;y<600;y++) for(int x=290;x<430;x++) p[y*720+x]=0xFF0A1440; // 제목을 지워 모르는 창으로 만든다
+    Method hd=m(s,"handle",Core.Frame.class,long.class); ShadowAccessibilityService sh=Shadows.shadowOf((android.accessibilityservice.AccessibilityService)s); int t0=sh.getGesturesDispatched().size(), at90=-1; long st=SystemClock.uptimeMillis();
+    java.util.Random r=new java.util.Random(1); for(int i=0;i<240;i++){ int[] q=p.clone(); for(int k=0;k<20000;k++){ int o=r.nextInt(60*720); q[o]=r.nextInt(); } hd.invoke(s,new Core.Frame(q,720,1280),g); set(s,"lost",0); SystemClock.sleep(1000); ShadowLooper.idleMainLooper(); int n=sh.getGesturesDispatched().size()-t0; if(n>0&&at90<0) at90=(int)((SystemClock.uptimeMillis()-st)/1000); }
+    int n=sh.getGesturesDispatched().size()-t0; System.out.println("X 첫 누름 "+at90+"초 뒤, 모두 "+n+"번, 알림 "+(note(s,3)==null?"없음":note(s,3).extras.getString("android.title"))); Assert.assertTrue(at90>=90&&at90<=110); Assert.assertEquals(5,n); System.out.println("상태 "+Core.running+" / "+Core.status+" / 실패 "+get(s,"shotFails")); Assert.assertNotNull(note(s,3)); Assert.assertTrue(Core.running);
+    s.halt("멈춤");
+    Main a=Robolectric.buildActivity(Main.class).setup().get(); TextView dc=(TextView)get(a,"disc"); System.out.println(dc.getText()); dc.performClick(); android.app.AlertDialog dl=(android.app.AlertDialog)ShadowDialog.getLatestDialog(); Assert.assertTrue(dl.isShowing()); ((TextView)dl.getWindow().getDecorView().findViewWithTag("hook")).setText("https://evil.kr/api/webhooks/1/2"); dl.getButton(-1).performClick(); ShadowLooper.idleMainLooper(); Assert.assertEquals("",Store.prefs(a).getString("hook","")); 
+  }
 }

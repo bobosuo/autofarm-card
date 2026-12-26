@@ -74,6 +74,18 @@ final class Scene {
         }
         return null;
     }
+    /** 창을 닫는 빨간 X 버튼 가운데. 뒤에 깔려 어두워진 것은 빼고, 여러 개면 가장 밝은 것. 없으면 null. */
+    int[] xButton() {
+        T t = ts.get("xb"); int k = t.w * t.h; int[] best = null; float top = 0;
+        for (int y = 0; y <= H * 7 / 10; y++) for (int x = W / 2; x <= W - t.w; x++) {
+            if (g[(y + t.h / 2) * W + x + t.w / 2] < 150) continue; // X의 가운데는 하얗다
+            double s = 0, q = 0, d = 0; for (int b = 0, i = 0; b < t.h; b++) for (int a = 0, o = (y + b) * W + x; a < t.w; a++, o++, i++) { float v = g[o]; s += v; q += v * v; d += v * t.v[i]; }
+            double var = q - s * s / k; if (var < k * 400) continue; float v = (float) (d / Math.sqrt(var)); if (v < .86f) continue;
+            int cx = 2 * x + t.w, cy = 2 * y + t.h; int[] r = color(cx + 18, cy + 6); if (r[0] < 130 || r[1] > 75 || r[2] > 75) continue;
+            if (v + r[0] / 255f > top) { top = v + r[0] / 255f; best = new int[]{cx, cy}; }
+        }
+        return best;
+    }
     private boolean slate(int x, int y) { int c = px[y * ph / 1280 * pw + x * pw / 720], r = c >> 16 & 255, a = c >> 8 & 255, b = c & 255; return Math.abs(r - 83) < 15 && Math.abs(a - 92) < 15 && Math.abs(b - 107) < 17; }
 
     /** 일괄 판매 창의 버튼이 눌려 켜져 있으면 1, 꺼져 있으면 0, 모르면 -1. 켜지면 오른쪽, 꺼지면 왼쪽 테두리가 밝다. */

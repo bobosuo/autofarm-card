@@ -1,0 +1,8 @@
+package kr.autofarm.card; import java.nio.file.*;
+/** 처음 보는 창을 닫을 X 버튼 찾기와 디스코드 주소 검사 */
+public class X { public static void main(String[] z) throws Exception { int bad=0,hit=0; Scene s=new Scene(Files.readAllBytes(Paths.get("assets/scenes.bin")));
+  for(String f:z){ s.set(F.img(f),720,1280); int[] x=s.xButton(); String n=s.read().name; if(x!=null){ hit++; System.out.println(f.replaceAll(".*(blob-|/)","")+" ["+n+"] "+x[0]+","+x[1]); } }
+  String t="https://discord.com/api/webhooks/123456789012345678/"+"aB3_-".repeat(13); String[] no={"","http"+t.substring(5),t.replace("discord.com","discord.com.evil.kr"),"https://evil.kr/?"+t,t+"/slack",t+" x"}; if(Hook.clean(" "+t+"\n")==null)bad++; for(String q:no) if(Hook.clean(q)!=null){bad++;System.out.println("받으면 안 되는 주소 "+q);}
+  if(!Hook.json("가\"나\\\n@everyone").endsWith("\"content\":\"가\\\"나\\\\\\n@everyone\"}"))bad++; com.sun.net.httpserver.HttpServer h=com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1",0),0); int[] code={204}; String[] got={"",""}; h.createContext("/",e->{ got[0]=new String(e.getRequestBody().readAllBytes(),"UTF-8"); got[1]=e.getRequestHeaders().getFirst("Content-Type"); e.sendResponseHeaders(code[0],-1); e.close(); }); h.start(); String u="http://127.0.0.1:"+h.getAddress().getPort()+"/x";
+  String a=Hook.send(u,"멈췄어요\n이유"); if(a!=null||!got[0].contains("멈췄어요\\n이유")||!got[1].startsWith("application/json"))bad++; code[0]=404; String b=Hook.send(u,"x"); code[0]=429; String c=Hook.send(u,"x"); h.stop(0); String d=Hook.send(u,"x"); System.out.println("204→"+a+" / 404→"+b+" / 429→"+c+" / 꺼짐→"+d+"\n보낸 글 "+got[0]); if(b==null||c==null||d==null)bad++;
+  System.out.println("X 찾음 "+hit+"장, 주소 검사 실패 "+bad); } }
