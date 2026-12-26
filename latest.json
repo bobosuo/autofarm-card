@@ -1,7 +1,7 @@
 {
- "code": 30,
- "name": "0.12.0",
- "file": "AutoFarmCard_v0.12.0.apk",
- "sha256": "a9036f69b70f315c2a139224bde056a92af2850da0839557cd0b4c86bf854f25",
- "notes": "디스코드 알림, 모르는 창에서 스스로 빠져나오기"
+ "code": 31,
+ "name": "0.13.0",
+ "file": "AutoFarmCard_v0.13.0.apk",
+ "sha256": "e40dee757ba9265cb7d088c5ef82ae53453f70d0f3e9b9c1d168c1a3b22de3f4",
+ "notes": "장비 과부하 창에서 고르기 추가 (처음 설정: 반지)"
 }

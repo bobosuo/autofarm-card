@@ -1,0 +1,5 @@
+package kr.autofarm.card; import java.nio.file.*;
+/** 장비 과부하 창: 알아보는지, 네 선택지가 맞는 버튼을 누르는지 */
+public class U { public static void main(String[] z) throws Exception { int bad=0; Scene s=new Scene(Files.readAllBytes(Paths.get("assets/scenes.bin"))); String m="/home/claude/shots/m/"; for(String x:new java.io.File(m).list()) if(x.contains("1798290981548")) s.set(F.img(m+x),720,1280);
+  Scene.Hit h=s.read(); System.out.println("창 "+h.name+" 과부하 "+s.find("over",4,4,4).score+" 실험실 "+s.find("lab",4,4,4).score); if(!h.name.equals("over"))bad++; int[][] q={{482,625},{238,625},{360,976},{360,1055}};
+  for(int c=0;c<4;c++){ Flow f=new Flow(); int[] o=Flow.DEFAULT.clone(); o[Flow.OVER]=c; Flow.Act a=null; for(int i=0;i<5;i++){ Flow.Act b=f.step(s,s.read(),o,i*400L); if(b!=null&&b.tap){a=b;break;} } boolean ok=a!=null&&a.x==q[c][0]&&a.y==q[c][1]&&(c==3||s.green(a.x-65,a.y)); System.out.println(Flow.CHOICES[Flow.OVER][c]+" → "+(a==null?"없음":a.x+","+a.y)+" "+(ok?"맞음":"틀림")); if(!ok)bad++; } System.out.println("실패 "+bad); } }
