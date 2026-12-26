@@ -1,7 +1,7 @@
 {
- "code": 32,
- "name": "0.14.0",
- "file": "AutoFarmCard_v0.14.0.apk",
- "sha256": "f7080e38459b2b2812a386f2207acf1511cc7f5f5ea50333fc1e651fedc7bbb6",
- "notes": "고대의 시험 고르기, 모르고 거절한 창 사진 모으기"
+ "code": 33,
+ "name": "0.14.1",
+ "file": "AutoFarmCard_v0.14.1.apk",
+ "sha256": "fd87b127b5598e4a09cff31578323e870601720b9814eef354b8260bf27ac297",
+ "notes": "점검용 연타 시험"
 }

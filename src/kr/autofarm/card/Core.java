@@ -358,16 +358,24 @@ public class Core extends AccessibilityService {
             if (!dispatchGesture(b.build(), done("빨리감기"), null)) Store.log(this, "빨리감기 전송 실패");
         });
     }
-    /** 화면 수집 중에만 쓰는 시험 기능. 게임을 열고 적힌 자리를 한 번 누르거나(x,y) 민다(x,y,x,y). */
+    /** 같은 자리를 여러 번 연달아 누른다. 한 번에 보내므로 화면을 기다리지 않는다. */
+    private boolean burst(int x, int y, int n, int gap, String what) {
+        n = Math.max(1, Math.min(n, GestureDescription.getMaxStrokeCount())); GestureDescription.Builder b = new GestureDescription.Builder();
+        for (int i = 0; i < n; i++) { Path p = new Path(); p.moveTo(x, y); b.addStroke(new GestureDescription.StrokeDescription(p, (long) gap * i, Math.min(40, gap / 2))); }
+        return dispatchGesture(b.build(), done(what), null);
+    }
+    /** 화면 수집 중에만 쓰는 시험 기능. "x,y*횟수@간격"이면 연달아 누른다. 게임을 열고 적힌 자리를 한 번 누르거나(x,y) 민다(x,y,x,y). */
     void probe(String s) {
-        String[] q = s.trim().split("[ ,]+"); if (!Store.collect || q.length != 2 && q.length != 4) return; int[] a = new int[q.length];
+        int times = 1, gap = 100; java.util.regex.Matcher mt = java.util.regex.Pattern.compile("\\s*(\\d+)\\s*,\\s*(\\d+)\\s*\\*\\s*(\\d{1,2})\\s*@\\s*(\\d{2,4})\\s*").matcher(s); if (mt.matches()) { times = Integer.parseInt(mt.group(3)); gap = Integer.parseInt(mt.group(4)); s = mt.group(1) + "," + mt.group(2); }
+        final int tn = times, tg = gap; final String s0 = s; String[] q = s.trim().split("[ ,]+"); if (!Store.collect || q.length != 2 && q.length != 4) return; int[] a = new int[q.length];
         try { for (int i = 0; i < a.length; i++) a[i] = Integer.parseInt(q[i]); } catch (NumberFormatException e) { return; }
         Point z = new Point(); wm.getDefaultDisplay().getRealSize(z); for (int i = 0; i < a.length; i++) if (a[i] < 2 || a[i] >= (i % 2 == 0 ? z.x : z.y) - 2) return;
         Intent g = getPackageManager().getLaunchIntentForPackage(GAME); if (g == null) return; startActivity(g.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         ui.postDelayed(() -> {
             String f = front(); if (!f.isEmpty() && !f.equals(GAME)) { Store.log(this, "시험 터치 취소 · 앞 화면 " + f); return; }
+            if (tn > 1) { boolean k = burst(a[0], a[1], tn, tg, "시험 연타"); Store.log(this, "시험 연타 " + s0 + " " + tn + "번 " + tg + "ms" + (k ? "" : " 실패")); return; }
             Path p = new Path(); p.moveTo(a[0], a[1]); if (a.length == 4) p.lineTo(a[2], a[3]);
-            boolean ok = dispatchGesture(new GestureDescription.Builder().addStroke(new GestureDescription.StrokeDescription(p, 0, a.length == 4 ? 500 : 60)).build(), done("시험 터치"), null); Store.log(this, "시험 터치 " + s + (ok ? "" : " 실패"));
+            boolean ok = dispatchGesture(new GestureDescription.Builder().addStroke(new GestureDescription.StrokeDescription(p, 0, a.length == 4 ? 500 : 60)).build(), done("시험 터치"), null); Store.log(this, "시험 터치 " + s0 + (ok ? "" : " 실패"));
         }, 2000);
     }
     private void tap(int x, int y, int w, int h) {
