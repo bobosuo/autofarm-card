@@ -45,6 +45,8 @@ public class WatchTest {
     Svc v=Robolectric.buildService(Svc.class).create().get(); Core s=(Core)get(v,"core"); Store.load(s); for(java.io.File f:Store.unknown(s)) f.delete(); Method u=m(s,"unknown",Core.Frame.class,int.class); java.util.Random r=new java.util.Random(2);
     String[] k={"1798290981548","1798293603861","1798253185295"}; int[] by={1055,889,692}; for(int t=0;t<3;t++) for(int i=0;i<3;i++){ java.io.File w=null; for(java.io.File x:new java.io.File("/home/claude/shots/m").listFiles()) if(x.getName().contains(k[i])) w=x; int[] p=img(w.getPath()); for(int q=0;q<60000;q++){ int o=r.nextInt(150*720); p[o]=r.nextInt(); } u.invoke(s,new Core.Frame(p,720,1280),by[i]); SystemClock.sleep(1500); }
     int n=Store.unknown(s).length; System.out.println("모르는 창 사진 "+n+"장"); Assert.assertEquals("같은 창은 한 장만",3,((List<?>)get(s,"met")).size()); Assert.assertTrue(n>=1&&n<=3);
+    Store.prefs(s).edit().putLong("tidied",Up.code(s)).commit(); // 아래 창을 볼 동안에는 자동 정리를 끈다
     Main a=Robolectric.buildActivity(Main.class).setup().get(); TextView b=(TextView)get(a,"unk"); Assert.assertTrue(b.getText().toString().contains("장")); b.performClick(); Assert.assertTrue(((android.app.AlertDialog)ShadowDialog.getLatestDialog()).isShowing());
+    Assert.assertEquals("이제 아는 창의 사진은 정리",n,Store.tidy(s)); Assert.assertEquals(0,Store.unknown(s).length);
   }
 }

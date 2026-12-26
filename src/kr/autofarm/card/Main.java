@@ -15,7 +15,7 @@ import java.util.*;
 public class Main extends Activity {
     static final int BG = 0xFF0C151C, PANEL = 0xFF15232D, INK = 0xFFE6EEF2, DIM = 0xFF93A7B3, KEY = 0xFF5CE6CC;
     static final int[] GC = {0xFFB4B9C4, 0xFF6DB0DC, 0xFFC08BE6, 0xFFFBB737, 0xFF84F2EC};
-    private float d; private TextView acc, cap, state, logs; private final TextView[] bb = new TextView[3]; private TextView go, mix, gold, ban, up; private LinearLayout probe, gr; private final TextView[] fh = new TextView[5]; private final LinearLayout[] fb = new LinearLayout[5]; private TextView recs, bell, disc, unk; private final TextView[] gb = new TextView[6]; private TextView touch, blind, col, roll, help, auto; private final TextView[] ob = new TextView[Flow.NAMES.length]; private int gf = -1; private BaseAdapter ad;
+    private float d; private TextView acc, cap, state, logs; private final TextView[] bb = new TextView[3]; private TextView go, mix, gold, ban, up; private LinearLayout probe, gr; private final TextView[] fh = new TextView[6]; private final LinearLayout[] fb = new LinearLayout[6]; private TextView recs, bell, disc, unk; private final TextView[] gb = new TextView[6]; private TextView touch, blind, col, roll, help, auto; private final TextView[] ob = new TextView[Flow.NAMES.length]; private int gf = -1; private BaseAdapter ad;
     private final List<Store.Card> list = new ArrayList<>(); private String q = ""; private final Handler h = new Handler(Looper.getMainLooper());
 
     @Override protected void onCreate(Bundle b) {
@@ -35,9 +35,10 @@ public class Main extends Activity {
 
         f = fold(head, 1); // 자동 진행
         auto = button(v -> { Store.auto = !Store.auto; Store.save(this); sync(); }); f.addView(auto);
+        LinearLayout ev = fold(head, 5); ev.addView(text("던전에서 만나는 창에서 무엇을 고를지 정해요. 누를 때마다 다음 선택으로 바뀌어요.", 12, DIM, false)); // 만나는 창
         LinearLayout sell = fold(head, 2); sell.addView(text("고른 등급과 티어의 장비를 판매처에서 한꺼번에 팔아요. 판 장비는 되돌릴 수 없어요.", 12, DIM, false));
         for (int i = 0; i < ob.length; i++) { if (i == Flow.STAGE) continue; int k = i; ob[i] = button(v -> { if (k == Flow.ECHO) echo(); else option(k); });
-            if (i < Flow.SELL || i > Flow.GRADE + 5) { f.addView(ob[i]); continue; }
+            if (i < Flow.SELL || i > Flow.GRADE + 5) { (i == Flow.REPEAT || i == Flow.DEEP || i == Flow.ECHO || i == Flow.FAST || i == Flow.ODD || i == Flow.POTION ? f : ev).addView(ob[i]); continue; }
             if (i < Flow.GRADE) { sell.addView(ob[i]); continue; }
             if (i == Flow.GRADE || i == Flow.GRADE + 3) { gr = new LinearLayout(this); sell.addView(gr); }
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1); p.setMargins((i - Flow.GRADE) % 3 == 0 ? 0 : px(6), px(6), 0, 0); ob[i].setTextSize(13); gr.addView(ob[i], p); }
@@ -98,6 +99,7 @@ public class Main extends Activity {
         lv.setAdapter(ad); lv.setOnItemClickListener((p, v, i, id) -> { if (id > 0 && id < 227) { if (Store.mark[(int) id] == 2) Store.mark[(int) id] = 0; else if (!Store.deck().contains((int) id)) Store.deck().add((int) id); done(); } });
         lv.setOnItemLongClickListener((p, v, i, id) -> { if (id <= 0 || id >= 227) return false; Store.mark[(int) id] = Store.mark[(int) id] == 2 ? 0 : 2; Store.deck().remove((Integer) (int) id); done(); return true; });
         lv.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS); lv.setFitsSystemWindows(true); setContentView(lv); sort(); sync();
+        long v = Up.code(this); if (Store.prefs(this).getLong("tidied", 0) != v) new Thread(() -> { try { int n = Store.tidy(getApplicationContext()); Store.prefs(this).edit().putLong("tidied", v).apply(); if (n > 0) { Store.log(getApplicationContext(), "이제 아는 창의 사진 " + n + "장 정리"); h.post(() -> { if (!isDestroyed()) sync(); }); } } catch (RuntimeException x) { Store.log(getApplicationContext(), "사진 정리 실패 " + x); } }).start();
     }
     /** 접어 두는 설정 묶음. 제목 줄에 지금 설정을 짧게 보여 준다. */
     private LinearLayout fold(LinearLayout head, int i) {
@@ -158,7 +160,7 @@ public class Main extends Activity {
         set(ban, Store.ban ? "밴: 켜짐 (한 판에 일반 3번 · 키스톤 1번)" : "밴: 안 함", Store.ban);
         help.setText(Store.shuffle ? "지금은 판마다 임의 덱으로 돌아요. 내 덱을 쓰려면 위에서 덱을 고르세요." : "카드를 누르면 덱에 들어가요. ▲▼ 순서, ✕ 빼기, 길게 누르면 금지. 덱에 없는 카드는 비슷한 순서로 보여요.");
         bar(0, "리롤과 밴", (Store.rerolls > 0 ? "무료 · " : "") + (Store.ban ? "밴 · " : "") + (Store.gold > 0 ? "골드 " + Store.GOLD[Store.gold] + "번" : "골드 안 씀"));
-        bar(1, "자동 진행", Store.auto ? Flow.CHOICES[Flow.REPEAT][Store.opt[Flow.REPEAT]] : "꺼짐");
+        bar(5, "만나는 창", Store.auto ? "운명의 제단: " + Flow.CHOICES[Flow.FATE][Store.opt[Flow.FATE]].split(" \\(")[0] : "꺼짐"); bar(1, "자동 진행", Store.auto ? Flow.CHOICES[Flow.REPEAT][Store.opt[Flow.REPEAT]] : "꺼짐");
         StringBuilder sg = new StringBuilder(); for (int i = 0; i < 6; i++) if (Store.opt[Flow.GRADE + i] == 1) sg.append(sg.length() > 0 ? "·" : "").append(Flow.NAMES[Flow.GRADE + i]);
         bar(2, "장비 판매", Store.auto && Store.opt[Flow.SELL] == 1 ? (sg.length() == 0 ? "등급 안 고름" : sg + " " + Flow.CHOICES[Flow.TIER][Store.opt[Flow.TIER]]) : "안 함"); bar(3, "앱 관리", Up.name(this)); List<Tally.Run> rl = Store.runs(this); bar(4, "판 기록", Tally.today(rl, System.currentTimeMillis())); if (fb[4].getVisibility() == View.VISIBLE) recs.setText(Tally.report(rl));
         boolean bo = getSystemService(android.app.NotificationManager.class).areNotificationsEnabled(); set(bell, bo ? "멈춤 알림: 켜짐" : "멈춤 알림: 꺼짐 (누르면 켜기)", bo); boolean dk = !Store.prefs(this).getString("hook", "").isEmpty(); set(disc, dk ? "디스코드 알림: 연결됨" : "디스코드 알림: 꺼짐 (누르면 연결)", dk); int un = Store.unknown(this).length; set(unk, "모르고 거절한 창: " + (un == 0 ? "없음" : un + "장 (누르면 보기)"), un > 0);

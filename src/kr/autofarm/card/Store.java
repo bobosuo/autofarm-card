@@ -137,6 +137,13 @@ final class Store {
     }
     /** 모르고 거절한 창 사진, 새것부터 */
     static File[] unknown(Context c) { File[] f = dir(c).listFiles((d, n) -> n.startsWith("new_") && n.endsWith(".jpg")); if (f == null) return new File[0]; Arrays.sort(f, (a, b) -> b.getName().compareTo(a.getName())); return f; }
+    /** 업데이트로 알아보게 된 창의 사진은 지운다. 아직 모르는 것만 남는다. */
+    static int tidy(Context c) {
+        int n = 0; Scene s = new Scene(scenes); s.stages = new Stages(map);
+        for (File f : unknown(c)) { Bitmap b = android.graphics.BitmapFactory.decodeFile(f.getPath()); if (b == null) continue; int w = b.getWidth(), h = b.getHeight(); int[] p = new int[w * h]; b.getPixels(p, 0, w, 0, 0, w, h); b.recycle(); if (!Scene.fits(w, h)) continue;
+            s.set(p, w, h); String k = s.read().name; if (!k.isEmpty() && !k.equals("no") && !k.equals("close") && !k.equals("flee") && f.delete()) n++; }
+        return n;
+    }
     static synchronized String export(Context c) throws IOException {
         String name = "autofarm_card_" + stamp() + ".zip"; OutputStream o; Uri u = null;
         if (Build.VERSION.SDK_INT >= 29) {

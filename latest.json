@@ -1,7 +1,7 @@
 {
- "code": 36,
- "name": "0.15.2",
- "file": "AutoFarmCard_v0.15.2.apk",
- "sha256": "7f931372a77f36e34ea5db0836088b61a7e677a3e3f490e89979ad5ea24e9d13",
- "notes": "모르고 거절한 창 사진을 전부 보기"
+ "code": 37,
+ "name": "0.16.0",
+ "file": "AutoFarmCard_v0.16.0.apk",
+ "sha256": "4a25ecee29a5673cc29b8f34cf27cf91a8c3a7f28c4d86cf542e791eafef4e66",
+ "notes": "던전에서 만나는 창 7종 추가 (운명의 제단, 밀수꾼의 계약·보관함, 황금 질주, 피의 계약, 재의 정련소, 축복 변이)"
 }
