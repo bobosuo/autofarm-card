@@ -192,7 +192,7 @@ public class Core extends AccessibilityService {
         tally.read(f.px, f.w, f.h); boolean same = tally.gold == lastGold && tally.exp == lastExp; lastGold = tally.gold; lastExp = tally.exp;
         if (!(same && tally.all()) && now - winAt < 5000) return true;
         tallied = true; SharedPreferences p = Store.prefs(this); long at = System.currentTimeMillis(), from = p.getLong("runAt", 0); p.edit().putLong("runAt", at).apply();
-        Tally.Run r = new Tally.Run(); r.at = at; r.stage = flow.cur; r.deep = flow.deep; r.wall = from > 0 && at - from < 7200000 && at > from ? (int) ((at - from) / 1000) : -1; r.sec = tally.sec; r.gold = tally.gold; r.exp = tally.exp; r.picks = brain.picks;
+        Tally.Run r = new Tally.Run(); r.at = at; r.stage = flow.cur; r.deep = flow.deep; r.wall = flow.cur >= 0 && from > 0 && at - from < 7200000 && at > from ? (int) ((at - from) / 1000) : -1; r.sec = tally.sec; r.gold = tally.gold; r.exp = tally.exp; r.picks = brain.picks;
         StringBuilder c = new StringBuilder(); for (int id : picked) c.append(c.length() > 0 ? ";" : "").append(id); r.cards = c.toString(); picked.clear(); Store.addRun(this, r);
         Store.log(this, "판 기록 · 걸린 시간 " + Tally.clock(r.wall) + " · 게임 시간 " + Tally.clock(r.sec) + " · EXP " + r.exp + " · 골드 " + r.gold); return false;
     }

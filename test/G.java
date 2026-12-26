@@ -9,15 +9,17 @@ public class G {
     for(int j=y-14;j<=y+14;j++){ for(int a=x-w-6,b=x+w+6;a<b;a++,b--){ int t=p[j*720+a]; p[j*720+a]=p[j*720+b]; p[j*720+b]=t; } } }
   public static void main(String[] z) throws Exception { Scene s=new Scene(Files.readAllBytes(Paths.get("assets/scenes.bin"))); s.stages=new Stages(Files.readAllBytes(Paths.get("assets/map.bin"))); int bad=0; Random r=new Random(5);
     for(int n=0;n<40;n++){ Flow f=new Flow(); int[] o=Flow.DEFAULT.clone(); o[Flow.SELL]=1; if(n>0){ o[Flow.TIER]=r.nextInt(10); o[Flow.KEEP]=r.nextInt(4); for(int i=0;i<6;i++)o[Flow.GRADE+i]=r.nextInt(2); o[Flow.GRADE+r.nextInt(6)]=1; }
-      boolean[] on={true,true,true,false,true,true,true,false,false,false,true,true,true,true,true,true,false,false,false,false}; if(n>1)for(int i=0;i<20;i++)on[i]=r.nextBoolean(); int keep=n>1?r.nextInt(4):3; String st="full"; StringBuilder log=new StringBuilder(); boolean confirmed=false; long t=0; String end="시간 초과"; int still=n%5==4?1:0;
-      for(int i=0;i<400;i++,t+=Integer.getInteger("dt",380)){ int[] p;
+      boolean[] on={true,true,true,false,true,true,true,false,false,false,true,true,true,true,true,true,false,false,false,false}; if(n>1)for(int i=0;i<20;i++)on[i]=r.nextBoolean(); int keep=n>1?r.nextInt(4):3; String st="full"; StringBuilder log=new StringBuilder(); boolean confirmed=false; long t=0; String end="시간 초과"; int still=n%5==4?1:0; String prev=st; long moved=-9999; int drop=n%7==3?1:0;
+      for(int i=0;i<700;i++,t+=Integer.getInteger("dt",380)){ int[] p;
         if(st.equals("bulk")){ p=img(keep==0?"1798124513864":keep==1?"1798124505884":keep==2?"1798124497543":"1798124443603"); for(int k=0;k<20;k++){ boolean base=k<3||k>=4&&k<7||k>=10&&k<16; if(on[k]!=base) sw(p,k<4?192:k<10?372:539,302+(int)Math.round(42.65*(k<4?k:k<10?k-4:k-10)),k<4?63:k<10?81:52); } }
         else p=img(st.equals("full")?FULL:st.equals("shop")?SHOP:st.equals("sel")?SEL:st.equals("ok")?OK:st.equals("sold")?SOLD:TOWN);
+        // 누른 직후에는 확인 창이 아직 없고, 눌린 판매 버튼만 잠깐 어둡게 보인다 (v0.15.0이 이것을 '다 팔림'으로 잘못 봤다)
+        if(!st.equals(prev)){ prev=st; moved=t; } if(t-moved<700&&st.equals("ok")){ p=img(SEL); for(int j=780;j<820;j++)for(int k=370;k<600;k++){ int c=p[j*720+k]; p[j*720+k]=0xff000000|(c>>16&255)/2<<16|(c>>8&255)/2<<8|(c&255)/2; } }
         s.set(p,720,1280); Scene.Hit h=s.read(); Flow.Act a=f.step(s,h,o,t); if(a==null)continue; if(a.stop){end="멈춤: "+a.why;break;} if(!a.tap)continue;
         String was=st; int x=a.x,y=a.y;
         if(st.equals("full")){ if(x==469)st="shop"; } else if(st.equals("shop")){ if(x==229)st="bulk"; else if(x==606)st="town"; }
         else if(st.equals("bulk")){ int hit=-1; for(int k=0;k<20;k++) if(Math.abs(x-(k<4?192:k<10?372:539))<5&&Math.abs(y-(302+42.65*(k<4?k:k<10?k-4:k-10)))<5)hit=k; if(hit>=0)on[hit]^=true; else if(y==535)keep+=x<190?-1:1; else if(y==811){ st="sel"; boolean g=keep==o[Flow.KEEP]; for(int k=0;k<20;k++){ boolean w=k<3||k>=4&&k<10&&o[Flow.GRADE+k-4]==1||k>=10&&k-10<=o[Flow.TIER]; g&=w==on[k]; } if(!g){log.append(" 조건 틀림!");bad++;} } }
-        else if(st.equals("sel")){ if(x==485)st="ok"; } else if(st.equals("ok")){ if(x==469&&y==531){st="sold";confirmed=true;} else st="sel"; } else if(st.equals("sold")){ if(x==606)st="town"; } else if(st.equals("town")){ if(x==359&&y==1022){ if(still==1){st="full";still=2;continue;} end="지도로"; break; } }
+        else if(st.equals("sel")){ if(x==485){ if(drop==1)drop=2; else st="ok"; } } else if(st.equals("ok")){ if(x==469&&y==531){st="sold";confirmed=true;} else st="sel"; } else if(st.equals("sold")){ if(x==606)st="town"; } else if(st.equals("town")){ if(x==359&&y==1022){ if(still==1){st="full";still=2;continue;} end="지도로"; break; } }
         if(n<1) log.append("\n   ").append(was).append(" @").append(x).append(",").append(y).append(" ").append(a.why); }
       boolean good=confirmed&&(n%5==4?end.startsWith("멈춤: 팔았는데도"):end.equals("지도로")); if(!good)bad++; if(n<1||!good)System.out.println(n+" "+end+" 확인="+confirmed+log); }
     // 판매를 꺼 두면 가득 찼을 때 멈춘다

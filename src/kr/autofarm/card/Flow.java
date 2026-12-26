@@ -16,13 +16,13 @@ final class Flow {
     private long at = -100000, fastAt = -100000; int runs; private boolean counted;
     int deep; private long deepAt = -100000; // 이번 판에서 깬 심층 층수, 중간부터 봤으면 모름(-1)
     // 장비 판매: 0 안 함, 1 조건 고르기, 2 고른 장비 팔기, 3 판매 확인, 4 팔았음
-    private int sell, sellRun = -1, tries, lastTap = -1, unsure; private long sellAt;
-    void reset() { ex.reset(); last = ""; seen = taps = gray = 0; at = fastAt = -100000; runs = deep = 0; deepAt = -100000; counted = false; sell = tries = unsure = 0; sellRun = lastTap = -1; drags = lost = wrong = 0; opened = cur = -1; }
+    private int sell, sellRun = -1, tries, lastTap = -1, unsure, again; private long sellAt, sureAt = -1; // sureAt: 판매 확인을 누른 때, 아직이면 -1
+    void reset() { ex.reset(); last = ""; seen = taps = gray = 0; at = fastAt = -100000; runs = deep = 0; deepAt = -100000; counted = false; sell = tries = unsure = 0; sellRun = lastTap = -1; drags = lost = wrong = again = 0; sureAt = -1; opened = cur = -1; }
 
     /** 카드 판단으로 넘겨야 하면 null */
     Act step(Scene s, Scene.Hit h, int[] o, long now) {
         String n = h.name; Act a = new Act();
-        if (n.equals(last)) seen++; else { seen = 1; seenAt = now; if (!n.isEmpty()) { if (!n.equals("fight") && !n.equals("fast")) taps = 0; gray = 0; } last = n; }
+        if (n.equals(last)) seen++; else { seen = 1; seenAt = now; unsure = 0; if (!n.isEmpty()) { if (!n.equals("fight") && !n.equals("fast")) taps = 0; gray = 0; } last = n; }
         if (n.equals("deepn") && seen == 1) { if (deep >= 0 && now - deepAt > 8000) deep++; deepAt = now; } else if (n.equals("deepn")) deepAt = now; else if (n.equals("last")) deep = 10; else if (n.equals("deep1")) deep = 0;
         if (n.isEmpty()) return null; if (!n.equals("map")) drags = 0;
         if (n.equals("fight") || n.equals("win") || n.equals("deepn") || n.equals("clear")) ex.reset();
@@ -51,17 +51,22 @@ final class Flow {
             case "full":
                 if (o[SELL] == 0) return stop(a, "장비가 가득 차서 멈춤");
                 if (sellRun == runs) return stop(a, "팔았는데도 장비가 가득 참 · 판매 조건을 넓혀 주세요");
-                sell = 1; tries = 0; lastTap = -1; go(a, 469, 731, "장비 팔러 가기"); break;
+                sell = 1; tries = again = 0; lastTap = -1; sureAt = -1; go(a, 469, 731, "장비 팔러 가기"); break;
             case "shop":
                 if (sell == 0 || sell == 4) { go(a, 606, 113, "판매처 닫기"); break; }
                 if (sell == 1) { go(a, 229, 799, "일괄 판매 열기"); break; }
-                if (sell == 3 && s.color(420, 799)[1] < 115) { sell = 4; sellRun = runs; a.why = "장비 판매 끝"; a.shot = true; return a; }
+                // 확인 창이 뜨는 동안에도 판매처가 어둡게 비쳐 판매 버튼이 꺼진 것처럼 보인다. 확인을 누른 뒤에만 팔린 것으로 친다.
+                if (sell == 3 && now - (sureAt < 0 ? sellAt : sureAt) < (sureAt < 0 ? 2500 : 900)) return say(a, sureAt < 0 ? "판매 확인 창 기다리는 중" : "판매 결과 확인 중");
+                if (sell == 3 && s.color(420, 799)[1] < 115) {
+                    if (sureAt >= 0) { sell = 4; sellRun = runs; a.why = "장비 판매 끝"; a.shot = true; return a; }
+                    if (++again > 5) return stop(a, "판매 확인 창이 뜨지 않아 멈춤"); sell = 1; tries = 0; lastTap = -1; return say(a, "판매 조건부터 다시");
+                }
                 if (s.color(420, 799)[1] < 115) { if (unsure(now, 2700)) return say(a, "고른 장비 확인 중"); return stop(a, "조건에 맞는 장비가 없어 멈춤 · 판매 조건을 넓혀 주세요"); }
-                go(a, 485, 799, "고른 장비 판매"); if (ready(n, now)) { sell = 3; sellAt = now; } break;
+                go(a, 485, 799, "고른 장비 판매"); if (ready(n, now)) { if (sell == 3 && ++again > 5) return stop(a, "장비가 팔리지 않아 멈춤"); sell = 3; sellAt = now; sureAt = -1; } break;
             case "bulk": if (o[SELL] == 0 || sell == 0 || sell > 2) { go(a, 606, 113, "일괄 판매 닫기"); break; } return pick(s, a, o, now);
             case "sellok":
                 if (sell != 3 || now - sellAt > 60000) { go(a, 250, 531, "판매 취소"); break; }
-                go(a, 469, 531, "판매 확인"); break;
+                go(a, 469, 531, "판매 확인"); if (ready(n, now)) sureAt = now; break;
             case "town": sell = 0; go(a, 359, 1022, "지도로 돌아가기"); break;
             case "cont": go(a, 359, 683, "하던 모험 이어하기"); break;
             case "camp": go(a, 359, 1234, "모험가로 출발"); break;
@@ -71,7 +76,7 @@ final class Flow {
                 int is = s.title(), want = o[STAGE]; boolean boss = n.equals("prep2");
                 if (is < 0 && now - seenAt < 2700) return say(a, "스테이지 확인 중");
                 if (is >= 0 ? is != want : opened != want) { if (wrong >= 4) return stop(a, "스테이지를 맞추지 못해 멈춤"); go(a, 601, 16, "다른 스테이지라 닫기"); break; }
-                if (!s.freeBeer(boss)) return stop(a, "맥주가 무한이 아니라 출정하지 않고 멈춤"); wrong = 0; cur = want; go(a, 250, 1160, Stages.NAMES[want] + (boss ? " 출정" : " 일반 출정")); break; }
+                if (!s.freeBeer(boss)) return unsure(now, 2700) ? say(a, "맥주 확인 중") : stop(a, "맥주가 무한이 아니라 출정하지 않고 멈춤"); unsure = 0; wrong = 0; cur = want; go(a, 250, 1160, Stages.NAMES[want] + (boss ? " 출정" : " 일반 출정")); break; }
             case "trial": { int c = o[TRIAL]; go(a, c == 0 ? 528 : c == 1 ? 190 : 359, 530, CHOICES[TRIAL][c]); break; }
             case "deep1": if (o[DEEP] == 0) go(a, 228, 870, "심층 도전"); else go(a, 490, 870, "보상 받고 탈출"); break;
             case "warn": go(a, 233, 691, "심층 진입"); break;

@@ -1,7 +1,7 @@
 {
- "code": 34,
- "name": "0.15.0",
- "file": "AutoFarmCard_v0.15.0.apk",
- "sha256": "6847bf6f3d56ff6f447e069a04597f23c5acc8c489b5a1ee58567d65c2b75cd4",
- "notes": "잔향 교환 연타, 카드 선택과 창 넘기기 속도 개선"
+ "code": 35,
+ "name": "0.15.1",
+ "file": "AutoFarmCard_v0.15.1.apk",
+ "sha256": "7287852150b6e59ed3824254bc896ead02f2507e8239952eca645ea2fe983339",
+ "notes": "장비를 팔기 전에 '팔았다'고 잘못 보고 멈추던 문제 수정"
 }
