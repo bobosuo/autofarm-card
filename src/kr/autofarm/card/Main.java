@@ -41,7 +41,7 @@ public class Main extends Activity {
             if (i < Flow.GRADE) { sell.addView(ob[i]); continue; }
             if (i == Flow.GRADE || i == Flow.GRADE + 3) { gr = new LinearLayout(this); sell.addView(gr); }
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1); p.setMargins((i - Flow.GRADE) % 3 == 0 ? 0 : px(6), px(6), 0, 0); ob[i].setTextSize(13); gr.addView(ob[i], p); }
-        f.addView(text("맥주로 보상 2배와 상점 구매는 누르지 않아요.", 12, DIM, false));
+        f.addView(text("맥주로 보상 2배는 누르지 않아요. 상점에서는 부족한 포션만 사요.", 12, DIM, false));
 
         f = fold(head, 4); // 판 기록
         recs = text("", 12, INK, false); recs.setPadding(0, px(6), 0, px(4)); recs.setLineSpacing(px(2), 1); f.addView(recs);

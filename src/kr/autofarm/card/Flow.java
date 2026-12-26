@@ -2,12 +2,13 @@ package kr.autofarm.card;
 
 /** 카드 선택창이 아닌 화면에서 무엇을 누를지 정한다. 골드나 맥주를 쓰는 버튼은 사용자가 고른 경우에만 누른다. */
 final class Flow {
-    static final int REPEAT = 0, DEEP = 1, TRIAL = 2, ECHO = 3, ALTAR = 4, LIFE = 5, ORBIT = 6, FAST = 7, SELL = 8, TIER = 9, KEEP = 10, GRADE = 11, RIFT = 17, ODD = 18, SEAL = 19, BREW = 20, STAGE = 21, WAKE = 22, LAB = 23; // GRADE부터 여섯 개가 등급별 판매 여부
-    static final int[] DEFAULT = {0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, Stages.HOME, 0, 0};
-    static final String[] NAMES = {"한 판이 끝나면", "일반 10층 이후", "깊은 층의 시련", "잔향 교환", "환원의 제단", "생명 공양 제단", "예언 궤도", "빨리감기", "장비가 가득 차면", "팔 장비 티어", "같은 장비 남길 개수", "Normal", "Magic", "Rare", "Epic", "Legendary", "Unique", "균열 압축 장치", "처음 보는 창", "봉인 해제", "특수 물약 공방", "스테이지", "보스 각성", "물약 실험실"};
+    static final int REPEAT = 0, DEEP = 1, TRIAL = 2, ECHO = 3, ALTAR = 4, LIFE = 5, ORBIT = 6, FAST = 7, SELL = 8, TIER = 9, KEEP = 10, GRADE = 11, RIFT = 17, ODD = 18, SEAL = 19, BREW = 20, STAGE = 21, WAKE = 22, LAB = 23, POTION = 24; // GRADE부터 여섯 개가 등급별 판매 여부
+    static final int[] DEFAULT = {0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, Stages.HOME, 0, 0, 1};
+    static final String[] NAMES = {"한 판이 끝나면", "일반 10층 이후", "깊은 층의 시련", "잔향 교환", "환원의 제단", "생명 공양 제단", "예언 궤도", "빨리감기", "장비가 가득 차면", "팔 장비 티어", "같은 장비 남길 개수", "Normal", "Magic", "Rare", "Epic", "Legendary", "Unique", "균열 압축 장치", "처음 보는 창", "봉인 해제", "특수 물약 공방", "스테이지", "보스 각성", "물약 실험실", "출정할 때 포션 부족하면"};
     static final String[][] CHOICES = {{"다시 플레이", "멈추기", "3판만 하고 멈추기"}, {"심층 10층까지", "보상 받고 탈출"}, {"강적의 길", "들끓는 길", "균형의 길"}, {"EXP", "골드", "에픽 장비상자", "직접 고르게 멈추기"},
         {"능력 선납", "빈 병의 약속 (물약 소진)", "생명 선납", "황금 환급 (골드 사용)"}, {"공양하지 않음", "최대 체력 10%", "최대 체력 15%", "최대 체력 25%"}, {"거절", "안전 궤도", "보상 궤도", "위험 궤도"}, {"켜기", "끄기"},
-        {"멈추기", "팔고 계속"}, {"T1", "T1~T2", "T1~T3", "T1~T4", "T1~T5", "T1~T6", "T1~T7", "T1~T8", "T1~T9", "T1~T10"}, {"0개", "1개", "2개", "3개"}, {"-", "팔기"}, {"-", "팔기"}, {"-", "팔기"}, {"-", "팔기"}, {"-", "팔기"}, {"-", "팔기"}, {"그대로 둔다", "압축 시작 (상자 줄고 균열 보상)"}, {"30초 뒤 회색 버튼 누르기", "누르지 않고 기다리기"}, {"도망친다", "봉인 풀기 (위험)"}, {"봉인 추출 (능력치 +15%)", "즉시 충전", "경량 용기", "회복 촉매"}, Stages.NAMES, {"왼쪽 능력 남기기", "오른쪽 능력 남기기"}, {"큰 병 (상한 +1, 가득 채움)", "연금 (회복량 +20%)", "농축 (포션 소진, 2층 피해 증가)", "빈 병 도박 (포션 소진, 특수 상자)", "거절"}};
+        {"멈추기", "팔고 계속"}, {"T1", "T1~T2", "T1~T3", "T1~T4", "T1~T5", "T1~T6", "T1~T7", "T1~T8", "T1~T9", "T1~T10"}, {"0개", "1개", "2개", "3개"}, {"-", "팔기"}, {"-", "팔기"}, {"-", "팔기"}, {"-", "팔기"}, {"-", "팔기"}, {"-", "팔기"}, {"그대로 둔다", "압축 시작 (상자 줄고 균열 보상)"}, {"30초 뒤 회색 버튼 누르기", "누르지 않고 기다리기"}, {"도망친다", "봉인 풀기 (위험)"}, {"봉인 추출 (능력치 +15%)", "즉시 충전", "경량 용기", "회복 촉매"}, Stages.NAMES, {"왼쪽 능력 남기기", "오른쪽 능력 남기기"}, {"큰 병 (상한 +1, 가득 채움)", "연금 (회복량 +20%)", "농축 (포션 소진, 2층 피해 증가)", "빈 병 도박 (포션 소진, 특수 상자)", "거절"}, {"사지 않고 출정", "10개 사기 (1,000골드)", "20개 사기 (2,000골드)", "30개 사기 (3,000골드)", "50개 사기 (5,000골드)"}};
+    private static final int[] TENS = {0, 1, 2, 3, 5}; private int bought, visits; // 이번 창에서 산 횟수, 이번 출정에서 사러 간 횟수
     int[][] echo = {{Echo.EXP, 0}}; private final Echo ex = new Echo(); // 잔향 교환 순서
     static final class Act { boolean tap, fast, stop, shot, drag; int x, y, y2; String why = ""; }
 
@@ -26,7 +27,7 @@ final class Flow {
         if (n.isEmpty()) return null; if (!n.equals("map")) drags = 0;
         if (n.equals("fight") || n.equals("win") || n.equals("deepn") || n.equals("clear")) ex.reset();
         if (n.equals("fast")) return null;
-        if (n.equals("fight")) {
+        if (n.equals("fight")) { visits = bought = 0;
             if (o[FAST] == 0 && seen >= 3 && now - fastAt > 3500) { fastAt = now; a.fast = true; a.x = 650; a.y = 420; a.why = "빨리감기"; return a; }
             return null;
         }
@@ -35,6 +36,13 @@ final class Flow {
         switch (n) {
             case "again": go(a, 467, 716, "맥주 소모 없이 다시 플레이"); break; // "보유 맥주 소모 없이" 문구가 보일 때만 온다
             case "brew": { int c = o[BREW]; go(a, c == 1 || c == 3 ? 238 : 483, c == 1 || c == 2 ? 659 : 1010, CHOICES[BREW][c]); break; }
+            case "pless": // HP와 MP를 따로 사야 할 수 있어 세 번까지 사러 간다
+                if (o[POTION] == 0 || visits >= 3) { go(a, 469, 692, visits >= 3 ? "포션을 채우지 못해 그대로 출정" : "포션 없이 출정"); break; }
+                go(a, 242, 692, "포션 사러 가기"); if (now - at >= 1700) { visits++; bought = 0; } break;
+            case "pbuy": {
+                int need = TENS[o[POTION]]; if (bought >= need) { go(a, 573, 488, "포션 구매 끝 · 닫기"); break; }
+                if (!s.potion()) { if (seen < 6) return say(a, "포션 가격 확인 중"); visits = 3; go(a, 573, 488, "포션 값이 다르거나 골드가 부족해 사지 않음"); break; }
+                go(a, 505, 678, "포션 10개 구매 " + (bought + 1) + "/" + need); if (now - at >= 1700) bought++; break; }
             case "lab": { int c = o[LAB]; if (c == 4) go(a, 360, 1055, "물약 실험실: 거절"); else go(a, c < 2 ? 238 : 482, c == 0 || c == 2 ? 625 : 974, "물약 실험실: " + CHOICES[LAB][c]); break; }
             case "flee": if (o[SEAL] == 0) go(a, h.x, h.y, "도망친다"); else go(a, 359, h.y - 96, "봉인 풀기"); break;
             case "rift": if (o[RIFT] == 0) go(a, 360, 889, "그대로 둔다"); else go(a, 360, 795, "압축 시작"); break;

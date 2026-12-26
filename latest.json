@@ -1,7 +1,7 @@
 {
- "code": 28,
- "name": "0.10.0",
- "file": "AutoFarmCard_v0.10.0.apk",
- "sha256": "229d74cdc2f3b260fbde32ae356da015334086491ca9b81c63bd478354b72d45",
- "notes": "멈춤 알림, 연결 자동 재시도, 판 기록 추가. 터치가 안 먹던 연결을 스스로 바꿈"
+ "code": 29,
+ "name": "0.11.0",
+ "file": "AutoFarmCard_v0.11.0.apk",
+ "sha256": "fb8362e4eded01a2aa76e19d8b4f6978693633ffa7c98add3dac93e8b4f226d5",
+ "notes": "출정할 때 포션이 부족하면 사고 출정 (처음 설정: 10개, 1,000골드)"
 }
