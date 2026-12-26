@@ -191,9 +191,9 @@ public class Main extends Activity {
     /** 매크로가 모르고 거절한 창의 사진을 보여 준다. */
     private void unknown() {
         java.io.File[] l = Store.unknown(this); if (l.length == 0) { Toast.makeText(this, "아직 모르고 거절한 창이 없어요.", Toast.LENGTH_SHORT).show(); return; }
-        LinearLayout c = col(); c.setPadding(px(12), px(8), px(12), px(8)); c.addView(text("새것부터 최대 8장. 이 화면을 캡처해서 Claude에게 보내면 매크로에 넣을 수 있어요.", 12, DIM, false));
+        LinearLayout c = col(); c.setPadding(px(12), px(8), px(12), px(8)); c.addView(text("새것부터 " + l.length + "장. '창 넣어줘'라고 하면 Claude가 여기서 보고 매크로에 넣어요.", 12, DIM, false));
         android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options(); o.inPreferredConfig = Bitmap.Config.RGB_565;
-        for (int i = 0; i < Math.min(8, l.length); i++) { Bitmap b = android.graphics.BitmapFactory.decodeFile(l[i].getPath(), o); if (b == null) continue; ImageView v = new ImageView(this); v.setAdjustViewBounds(true); v.setImageBitmap(b); v.setContentDescription("모르고 거절한 창 " + (i + 1)); LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2); p.topMargin = px(8); c.addView(v, p); }
+        for (int i = 0; i < l.length; i++) { Bitmap b = android.graphics.BitmapFactory.decodeFile(l[i].getPath(), o); if (b == null) continue; ImageView v = new ImageView(this); v.setAdjustViewBounds(true); v.setImageBitmap(b); v.setContentDescription("모르고 거절한 창 " + (i + 1)); LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2); p.topMargin = px(8); c.addView(v, p); }
         ScrollView s = new ScrollView(this); s.addView(c); new AlertDialog.Builder(this).setView(s).setPositiveButton("닫기", null).setNeutralButton("모두 지우기", (x, w) -> { for (java.io.File f : Store.unknown(this)) f.delete(); sync(); }).show();
     }
     /** 디스코드 웹후크 주소를 넣고, 시험 글을 보내 본 뒤에 저장한다. */

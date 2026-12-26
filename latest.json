@@ -1,7 +1,7 @@
 {
- "code": 35,
- "name": "0.15.1",
- "file": "AutoFarmCard_v0.15.1.apk",
- "sha256": "7287852150b6e59ed3824254bc896ead02f2507e8239952eca645ea2fe983339",
- "notes": "장비를 팔기 전에 '팔았다'고 잘못 보고 멈추던 문제 수정"
+ "code": 36,
+ "name": "0.15.2",
+ "file": "AutoFarmCard_v0.15.2.apk",
+ "sha256": "7f931372a77f36e34ea5db0836088b61a7e677a3e3f490e89979ad5ea24e9d13",
+ "notes": "모르고 거절한 창 사진을 전부 보기"
 }
