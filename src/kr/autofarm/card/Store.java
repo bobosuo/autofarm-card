@@ -135,6 +135,8 @@ final class Store {
         try (OutputStream o = new FileOutputStream(new File(dir(c), kind + "_" + stamp() + ".jpg"))) { b.compress(Bitmap.CompressFormat.JPEG, quality, o); } catch (IOException ignored) { }
         b.recycle();
     }
+    /** 모르고 거절한 창 사진, 새것부터 */
+    static File[] unknown(Context c) { File[] f = dir(c).listFiles((d, n) -> n.startsWith("new_") && n.endsWith(".jpg")); if (f == null) return new File[0]; Arrays.sort(f, (a, b) -> b.getName().compareTo(a.getName())); return f; }
     static synchronized String export(Context c) throws IOException {
         String name = "autofarm_card_" + stamp() + ".zip"; OutputStream o; Uri u = null;
         if (Build.VERSION.SDK_INT >= 29) {

@@ -1,7 +1,7 @@
 {
- "code": 31,
- "name": "0.13.0",
- "file": "AutoFarmCard_v0.13.0.apk",
- "sha256": "e40dee757ba9265cb7d088c5ef82ae53453f70d0f3e9b9c1d168c1a3b22de3f4",
- "notes": "장비 과부하 창에서 고르기 추가 (처음 설정: 반지)"
+ "code": 32,
+ "name": "0.14.0",
+ "file": "AutoFarmCard_v0.14.0.apk",
+ "sha256": "f7080e38459b2b2812a386f2207acf1511cc7f5f5ea50333fc1e651fedc7bbb6",
+ "notes": "고대의 시험 고르기, 모르고 거절한 창 사진 모으기"
 }

@@ -174,6 +174,16 @@ public class Core extends AccessibilityService {
         if (++idle >= (card ? 9 : 6)) relink("눌러도 화면이 그대로임 " + idle + "번 · " + status);
     }
 
+    // ---- 모르고 거절한 창 모으기 ----
+    private final java.util.List<float[]> met = new java.util.ArrayList<>();
+    /** 이름을 모르는 창을 거절하거나 닫을 때, 처음 보는 모양이면 사진을 남긴다. */
+    private void unknown(Frame f, int by) {
+        float[] s = new float[1 + 24 * 24]; int top = Math.max(120, by - 640), n = 1;
+        for (int y = 0; y < 24; y++) for (int x = 0; x < 24; x++) { int px = (110 + x * 500 / 23) * f.w / 720, py = (top + y * (by - top - 30) / 23) * f.h / 1280; float v = 0; for (int b = 0; b < 6; b++) for (int a = 0; a < 6; a++) { int c = f.px[Math.min(f.h - 1, py + b) * f.w + Math.min(f.w - 1, px + a)]; v += (c >> 8 & 255); } s[n++] = v / 36; }
+        for (float[] o : met) { if (Math.abs(o[0] - by) > 8) continue; float d = 0; for (int i = 1; i < s.length; i++) d += Math.abs(o[i] - s[i]); if (d / (s.length - 1) < 9) return; }
+        s[0] = by; if (met.size() > 40) met.remove(0); met.add(s); Store.shot(this, f.px, f.w, f.h, "new", 24, 85); Store.log(this, "모르는 창을 거절하고 사진을 남김");
+    }
+
     // ---- 판 기록 ----
     private Tally tally; private boolean tallied; private long winAt = -1; private int lastGold = -2, lastExp = -2; private final java.util.Set<Integer> picked = new java.util.LinkedHashSet<>();
     /** 승리 화면의 숫자가 두 번 같게 읽힐 때까지 잠깐 기다렸다가 기록한다. 기다려야 하면 true. */
@@ -284,7 +294,7 @@ public class Core extends AccessibilityService {
                         if (w.stop) { halt(w.why); return; }
                         if (!w.why.isEmpty()) say(w.why + (flow.runs > 0 ? " · " + flow.runs + "판" : ""));
                         int x = w.x * f.w / 720, y = w.y * f.h / 1280;
-                        if (w.fast) fast(x, y); else if (w.drag) drag(x, y, w.y2 * f.h / 1280); else if (w.tap) { tap(x, y, f.w, f.h); pressed(w.x, w.y, false, sn); }
+                        if (w.fast) fast(x, y); else if (w.drag) drag(x, y, w.y2 * f.h / 1280); else if (w.tap) { if (sn.equals("no") || sn.equals("close")) unknown(f, w.y); tap(x, y, f.w, f.h); pressed(w.x, w.y, false, sn); }
                         return;
                     }
                 } else if (!sizeSaid) { sizeSaid = true; Store.log(this, "9:16 화면이 아니라 카드만 고름 " + f.w + "x" + f.h); }

@@ -15,7 +15,7 @@ import java.util.*;
 public class Main extends Activity {
     static final int BG = 0xFF0C151C, PANEL = 0xFF15232D, INK = 0xFFE6EEF2, DIM = 0xFF93A7B3, KEY = 0xFF5CE6CC;
     static final int[] GC = {0xFFB4B9C4, 0xFF6DB0DC, 0xFFC08BE6, 0xFFFBB737, 0xFF84F2EC};
-    private float d; private TextView acc, cap, state, logs; private final TextView[] bb = new TextView[3]; private TextView go, mix, gold, ban, up; private LinearLayout probe, gr; private final TextView[] fh = new TextView[5]; private final LinearLayout[] fb = new LinearLayout[5]; private TextView recs, bell, disc; private final TextView[] gb = new TextView[6]; private TextView touch, blind, col, roll, help, auto; private final TextView[] ob = new TextView[Flow.NAMES.length]; private int gf = -1; private BaseAdapter ad;
+    private float d; private TextView acc, cap, state, logs; private final TextView[] bb = new TextView[3]; private TextView go, mix, gold, ban, up; private LinearLayout probe, gr; private final TextView[] fh = new TextView[5]; private final LinearLayout[] fb = new LinearLayout[5]; private TextView recs, bell, disc, unk; private final TextView[] gb = new TextView[6]; private TextView touch, blind, col, roll, help, auto; private final TextView[] ob = new TextView[Flow.NAMES.length]; private int gf = -1; private BaseAdapter ad;
     private final List<Store.Card> list = new ArrayList<>(); private String q = ""; private final Handler h = new Handler(Looper.getMainLooper());
 
     @Override protected void onCreate(Bundle b) {
@@ -50,6 +50,7 @@ public class Main extends Activity {
         f = fold(head, 3); // 앱 관리
         bell = button(v -> bell()); f.addView(bell);
         disc = button(v -> disc()); f.addView(disc);
+        unk = button(v -> unknown()); f.addView(unk);
         up = button(v -> Up.check(this, m -> { if (!isDestroyed()) up.setText(m); })); f.addView(up); up.setText("업데이트 확인 · 지금 " + Up.name(this));
         TextView ex = button(v -> export()); ex.setText("기록과 화면 사진을 다운로드 폴더에 저장"); f.addView(ex);
         cap = button(v -> { if (Cap.on()) { stopService(new Intent(this, Cap.class)); h.postDelayed(this::sync, 300); } else share(); }); f.addView(cap);
@@ -160,7 +161,7 @@ public class Main extends Activity {
         bar(1, "자동 진행", Store.auto ? Flow.CHOICES[Flow.REPEAT][Store.opt[Flow.REPEAT]] : "꺼짐");
         StringBuilder sg = new StringBuilder(); for (int i = 0; i < 6; i++) if (Store.opt[Flow.GRADE + i] == 1) sg.append(sg.length() > 0 ? "·" : "").append(Flow.NAMES[Flow.GRADE + i]);
         bar(2, "장비 판매", Store.auto && Store.opt[Flow.SELL] == 1 ? (sg.length() == 0 ? "등급 안 고름" : sg + " " + Flow.CHOICES[Flow.TIER][Store.opt[Flow.TIER]]) : "안 함"); bar(3, "앱 관리", Up.name(this)); List<Tally.Run> rl = Store.runs(this); bar(4, "판 기록", Tally.today(rl, System.currentTimeMillis())); if (fb[4].getVisibility() == View.VISIBLE) recs.setText(Tally.report(rl));
-        boolean bo = getSystemService(android.app.NotificationManager.class).areNotificationsEnabled(); set(bell, bo ? "멈춤 알림: 켜짐" : "멈춤 알림: 꺼짐 (누르면 켜기)", bo); boolean dk = !Store.prefs(this).getString("hook", "").isEmpty(); set(disc, dk ? "디스코드 알림: 연결됨" : "디스코드 알림: 꺼짐 (누르면 연결)", dk);
+        boolean bo = getSystemService(android.app.NotificationManager.class).areNotificationsEnabled(); set(bell, bo ? "멈춤 알림: 켜짐" : "멈춤 알림: 꺼짐 (누르면 켜기)", bo); boolean dk = !Store.prefs(this).getString("hook", "").isEmpty(); set(disc, dk ? "디스코드 알림: 연결됨" : "디스코드 알림: 꺼짐 (누르면 연결)", dk); int un = Store.unknown(this).length; set(unk, "모르고 거절한 창: " + (un == 0 ? "없음" : un + "장 (누르면 보기)"), un > 0);
         set(touch, Store.touch ? "실제 터치: 켜짐" : "실제 터치: 꺼짐 (고를 카드만 알려 줌)", Store.touch);
         set(blind, Store.blind ? "이름을 못 읽으면: 높은 등급 선택" : "이름을 못 읽으면: 누르지 않고 기다림", Store.blind);
         set(col, Store.collect ? "화면 수집: 켜짐 (터치 안 함)" : "화면 수집: 꺼짐", Store.collect);
@@ -187,6 +188,14 @@ public class Main extends Activity {
         startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()));
     }
     private boolean asked;
+    /** 매크로가 모르고 거절한 창의 사진을 보여 준다. */
+    private void unknown() {
+        java.io.File[] l = Store.unknown(this); if (l.length == 0) { Toast.makeText(this, "아직 모르고 거절한 창이 없어요.", Toast.LENGTH_SHORT).show(); return; }
+        LinearLayout c = col(); c.setPadding(px(12), px(8), px(12), px(8)); c.addView(text("새것부터 최대 8장. 이 화면을 캡처해서 Claude에게 보내면 매크로에 넣을 수 있어요.", 12, DIM, false));
+        android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options(); o.inPreferredConfig = Bitmap.Config.RGB_565;
+        for (int i = 0; i < Math.min(8, l.length); i++) { Bitmap b = android.graphics.BitmapFactory.decodeFile(l[i].getPath(), o); if (b == null) continue; ImageView v = new ImageView(this); v.setAdjustViewBounds(true); v.setImageBitmap(b); v.setContentDescription("모르고 거절한 창 " + (i + 1)); LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2); p.topMargin = px(8); c.addView(v, p); }
+        ScrollView s = new ScrollView(this); s.addView(c); new AlertDialog.Builder(this).setView(s).setPositiveButton("닫기", null).setNeutralButton("모두 지우기", (x, w) -> { for (java.io.File f : Store.unknown(this)) f.delete(); sync(); }).show();
+    }
     /** 디스코드 웹후크 주소를 넣고, 시험 글을 보내 본 뒤에 저장한다. */
     private void disc() {
         SharedPreferences p = Store.prefs(this); boolean on = !p.getString("hook", "").isEmpty();
