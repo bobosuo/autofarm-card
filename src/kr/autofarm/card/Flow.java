@@ -76,8 +76,9 @@ final class Flow {
                 go(a, 485, 799, "고른 장비 판매"); if (ready(n, now)) { if (sell == 3 && ++again > 5) return stop(a, "장비가 팔리지 않아 멈춤"); sell = 3; sellAt = now; sureAt = -1; } break;
             case "bulk": if (o[SELL] == 0 || sell == 0 || sell > 2) { go(a, 606, 113, "일괄 판매 닫기"); break; } return pick(s, a, o, now);
             case "sellok":
-                if (sell != 3 || now - sellAt > 60000) { go(a, 250, 531, "판매 취소"); break; }
-                go(a, 469, 531, "판매 확인"); if (ready(n, now)) sureAt = now; break;
+                if (sell != 3 || now - sellAt > 60000) { go(a, 250, h.y, "판매 취소"); break; }
+                if (h.y >= 536 && o[GRADE + 3] + o[GRADE + 4] + o[GRADE + 5] == 0) return stop(a, "팔지 않기로 한 에픽 이상 장비가 섞여 멈춤 · 판매 창을 확인해 주세요"); // 경고 줄이 붙은 창
+                go(a, 469, h.y, "판매 확인"); if (ready(n, now)) sureAt = now; break;
             case "town": sell = 0; go(a, 359, 1022, "지도로 돌아가기"); break;
             case "cont": go(a, 359, 683, "하던 모험 이어하기"); break;
             case "camp": go(a, 359, 1234, "모험가로 출발"); break;
