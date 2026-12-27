@@ -1,7 +1,7 @@
 {
- "code": 39,
- "name": "0.17.0",
- "file": "AutoFarmCard_v0.17.0.apk",
- "sha256": "2795dc940d21dde3b0166c16d10d0a9ce5f5b89086f55f1dddb2d04d505255c3",
- "notes": "죽었을 때 되살리기 추가 (광고 없이 추가 되돌리기, 골드 되돌리기)"
+ "code": 40,
+ "name": "0.18.0",
+ "file": "AutoFarmCard_v0.18.0.apk",
+ "sha256": "2d8065bd4e346511d7d60bf2477ede25bb2a9fd742f7abeecbec437511b5e135",
+ "notes": "되살린 뒤 재개 누르기, 특수 물약이 가득 차면 바로 쓰기"
 }

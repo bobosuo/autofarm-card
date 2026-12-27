@@ -294,7 +294,7 @@ public class Core extends AccessibilityService {
                         if (w.stop) { halt(w.why); return; }
                         if (!w.why.isEmpty()) say(w.why + (flow.runs > 0 ? " · " + flow.runs + "판" : ""));
                         int x = w.x * f.w / 720, y = w.y * f.h / 1280;
-                        if (w.fast) fast(x, y); else if (w.drag) drag(x, y, w.y2 * f.h / 1280); else if (w.tap) { if (sn.equals("no") || sn.equals("close")) unknown(f, w.y); if (w.times > 1) { ui.post(() -> { if (!burst(x, y, w.times, Echo.GAP, "교환")) Store.log(this, "연타 전송 실패"); }); } else tap(x, y, f.w, f.h); pressed(w.x, w.y, false, sn); }
+                        if (w.fast) fast(x, y); else if (w.drag) drag(x, y, w.y2 * f.h / 1280); else if (w.tap) { if (sn.equals("no") || sn.equals("close")) unknown(f, w.y); if (w.times > 1) { ui.post(() -> { if (!burst(x, y, w.times, Echo.GAP, "교환")) Store.log(this, "연타 전송 실패"); }); } else tap(x, y, f.w, f.h); if (!fight) pressed(w.x, w.y, false, sn); }
                         return;
                     }
                 } else if (!sizeSaid) { sizeSaid = true; Store.log(this, "9:16 화면이 아니라 카드만 고름 " + f.w + "x" + f.h); }

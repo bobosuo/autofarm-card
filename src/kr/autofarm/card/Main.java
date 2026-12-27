@@ -39,8 +39,8 @@ public class Main extends Activity {
         LinearLayout dead = fold(head, 6); dead.addView(text("둘 다 켜면 처음 죽었을 때는 광고 없이 되돌리고, 또 죽으면 골드를 줘요. 골드는 한 번에 가진 골드의 절반이 들고, 한 판에 " + Flow.REVIVES + "번까지만 써요.", 12, DIM, false)); // 죽었을 때
         LinearLayout sell = fold(head, 2); sell.addView(text("고른 등급과 티어의 장비를 판매처에서 한꺼번에 팔아요. 판 장비는 되돌릴 수 없어요.", 12, DIM, false));
         for (int i = 0; i < ob.length; i++) { if (i == Flow.STAGE) continue; int k = i; ob[i] = button(v -> { if (k == Flow.ECHO) echo(); else option(k); });
-            if (i >= Flow.FREE) { dead.addView(ob[i]); continue; }
-            if (i < Flow.SELL || i > Flow.GRADE + 5) { (i == Flow.REPEAT || i == Flow.DEEP || i == Flow.ECHO || i == Flow.FAST || i == Flow.ODD || i == Flow.POTION ? f : ev).addView(ob[i]); continue; }
+            if (i >= Flow.FREE && i <= Flow.DEAD) { dead.addView(ob[i]); continue; }
+            if (i < Flow.SELL || i > Flow.GRADE + 5) { (i == Flow.REPEAT || i == Flow.DEEP || i == Flow.ECHO || i == Flow.FAST || i == Flow.ODD || i == Flow.POTION || i == Flow.SPECIAL ? f : ev).addView(ob[i]); continue; }
             if (i < Flow.GRADE) { sell.addView(ob[i]); continue; }
             if (i == Flow.GRADE || i == Flow.GRADE + 3) { gr = new LinearLayout(this); sell.addView(gr); }
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1); p.setMargins((i - Flow.GRADE) % 3 == 0 ? 0 : px(6), px(6), 0, 0); ob[i].setTextSize(13); gr.addView(ob[i], p); }
