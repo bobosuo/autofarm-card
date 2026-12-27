@@ -1,7 +1,7 @@
 {
- "code": 38,
- "name": "0.16.1",
- "file": "AutoFarmCard_v0.16.1.apk",
- "sha256": "607977617c454abfdcd98ed019bb48fdb5a8f023949dd1a10a0039bb7d0df459",
- "notes": "포션이 가득 차면 구매 창에서 멈추던 문제 수정"
+ "code": 39,
+ "name": "0.17.0",
+ "file": "AutoFarmCard_v0.17.0.apk",
+ "sha256": "2795dc940d21dde3b0166c16d10d0a9ce5f5b89086f55f1dddb2d04d505255c3",
+ "notes": "죽었을 때 되살리기 추가 (광고 없이 추가 되돌리기, 골드 되돌리기)"
 }

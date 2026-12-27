@@ -119,6 +119,7 @@ final class Scene {
             || h.name.equals("lab") && (!green(170, 625) || !green(415, 974)) || h.name.equals("brew") && (!green(170, 659) || !green(415, 1010)) || h.name.equals("rift") && !green(200, 795) || h.name.equals("full") && !green(400, 731) || h.name.equals("sellok") && (!green(400, 531) || !near("shop"))
             || h.name.equals("bulk") && !green(150, 799) || h.name.equals("shop") && color(150, 799)[1] < 74
             || h.name.equals("win") && color(h.x, 1178)[0] < 115 || h.name.equals("again") && color(400, 716)[0] < 125) h.name = "";
+        if (h.name.isEmpty()) { Hit s = find("dead", 3, 30, 30); if (!s.name.isEmpty()) h = s; } // 죽었을 때 뜨는 CONTINUE? 창
         // 제목으로만 알아보는 창. 안에 든 장비 설명 길이에 따라 높이가 달라져서 위아래로 넓게 찾고, 가장 닮은 것을 고른다.
         if (h.name.isEmpty() && wide()) { Hit b = null; for (String n : EVENT) { Hit s = find(n, 2, n.equals("box") ? 56 : 24, n.equals("box") ? 36 : 24); if (!s.name.isEmpty() && (b == null || s.score > b.score)) b = s; } if (b != null) h = b; }
         if (h.name.isEmpty()) for (String n : new String[]{"close", "no", "flee"}) {
@@ -128,6 +129,12 @@ final class Scene {
     }
     /** 아래쪽에 창 너비만 한 회색 버튼이 있는지. 없으면 제목을 찾지 않아 카드 화면이 느려지지 않는다. */
     private boolean wide() { for (int y = 862; y <= 974; y += 6) if (gray(160, y) && gray(230, y) && gray(490, y) && gray(560, y)) return true; return false; }
+    /** 죽은 창의 버튼 가운데. 0 광고 없이 추가 되돌리기, 1 골드 되돌리기, 2 죽음 받아들이기. 글자와 켜진 색이 모두 맞을 때만 돌려주고, 아니면 null. 광고 버튼(긴급 탈출)은 찾지 않는다. */
+    int[] revive(int k) {
+        Hit s = k == 0 ? find("rvfree", 20, 40, 40) : k == 1 ? find("rvgold", 50, 40, 40) : find("die", 6, 50, 50); if (s.name.isEmpty()) return null;
+        int[] c = color(s.x, s.y - (k == 0 ? 17 : 19)); boolean on = k == 0 ? c[0] > 180 && c[1] < 105 && c[2] < 75 : k == 1 ? green(s.x, s.y - 19) : c[0] > 115 && c[1] < 70 && c[2] < 70;
+        return on ? new int[]{s.x, s.y} : null;
+    }
     static final String[] EVENT = {"fate", "pact", "dash", "blood", "ash", "mutate", "box"};
     /** 버튼이 켜져 있는지: 글자 왼쪽이 초록(피의 계약은 빨강) */
     boolean bright(int x, int y, boolean red) { int[] c = color(x - 38, y); return red ? c[0] > 120 && c[1] < 80 && c[2] < 80 : green(x - 38, y); }
