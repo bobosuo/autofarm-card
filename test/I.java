@@ -1,0 +1,7 @@
+package kr.autofarm.card; import java.nio.file.*;
+/** 잘못 열린 캐릭터 정보 창을 닫는지, 위가 잘린 X를 찾는지, 다른 화면에서 헷갈리지 않는지 */
+public class I { public static void main(String[] z) throws Exception { int bad=0,n=0,cut=0; Scene s=new Scene(Files.readAllBytes(Paths.get("assets/scenes.bin"))); s.stages=new Stages(Files.readAllBytes(Paths.get("assets/map.bin")));
+  for(String d:new String[]{"/home/claude/shots/m/","/home/claude/shots/autofarm_card_1224_183501/"}) for(java.io.File x:new java.io.File(d).listFiles()) if(x.getName().endsWith(".jpg")){ int[] p; try { p=F.img(x.getPath()); } catch(Exception e) { continue; } if(p==null||p.length!=720*1280) continue; s.set(p,720,1280); n++; String k=s.read().name; boolean want=x.getName().contains("1798492050120")||x.getName().contains("1798492063937"); int[] b=s.xButton();
+    if(k.equals("info")!=want){ bad++; System.out.println("FAIL "+x.getName()+" "+k); } if(b!=null&&b[1]==16){ cut++; if(k.isEmpty()) System.out.println("     잘린 X "+x.getName()); }
+    if(want){ if(b==null||b[0]!=601||b[1]!=16){ bad++; System.out.println("FAIL X"); } Flow f=new Flow(); Flow.Act a=null; for(int i=0;i<10;i++){ Flow.Act q=f.step(s,s.read(),Flow.DEFAULT.clone(),i*400L); if(q!=null&&q.tap){a=q;break;} } boolean ok=a!=null&&a.x==601&&a.y==16; System.out.println((ok?"ok   ":"FAIL ")+(a==null?"없음":a.x+","+a.y+" "+a.why)); if(!ok)bad++; } }
+  System.out.println("화면 "+n+"장, 잘린 X "+cut+"장"); System.out.println("실패 "+bad); } }

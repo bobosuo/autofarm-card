@@ -1,7 +1,7 @@
 {
- "code": 41,
- "name": "0.18.1",
- "file": "AutoFarmCard_v0.18.1.apk",
- "sha256": "b32f99003ae32e1d55cd63451d4cecf2e013f72755906f3d90d36f2a71c3af66",
- "notes": "에픽·레전더리가 든 판매 확인 창을 못 넘기던 문제 수정"
+ "code": 42,
+ "name": "0.18.2",
+ "file": "AutoFarmCard_v0.18.2.apk",
+ "sha256": "276b1d1cbffc5d1dfdf3e98932b289373fefda87794ad865cda13c3cbc687a32",
+ "notes": "잘못 열린 캐릭터 정보 창 닫기, 위가 잘린 X 버튼 찾기"
 }

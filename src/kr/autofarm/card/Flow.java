@@ -108,6 +108,7 @@ final class Flow {
             case "life": { int c = o[LIFE]; go(a, c % 2 == 0 ? 238 : 482, c < 2 ? 660 : 1018, CHOICES[LIFE][c]); break; }
             case "altar": { int c = o[ALTAR]; go(a, c == 0 || c == 2 ? 482 : 238, c == 0 || c == 3 ? 647 : 1000, CHOICES[ALTAR][c]); break; }
             case "orbit": { int c = o[ORBIT]; if (c == 0) go(a, 360, 1044, "거절"); else go(a, c == 1 ? 360 : c == 2 ? 480 : 235, c == 1 ? 948 : 600, CHOICES[ORBIT][c]); break; }
+            case "info": go(a, 601, 16, "잘못 열린 캐릭터 정보 닫기"); break; // 창이 닫히는 사이에 한 번 더 누르면 뒤의 캐릭터 칸이 눌려 열린다
             case "resume": go(a, 360, 1235 - h.y, "되살아남 · 재개"); break; // 되돌리기 완료 창. 창은 가운데에 있어 제목과 버튼 높이의 합이 같다
             case "dead": {
                 if (pick > 0 && taps >= 5) { pick = 0; unsure = 0; } // 여러 번 눌러도 그대로면 다음 방법으로

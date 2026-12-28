@@ -76,6 +76,8 @@ final class Scene {
     }
     /** 창을 닫는 빨간 X 버튼 가운데. 뒤에 깔려 어두워진 것은 빼고, 여러 개면 가장 밝은 것. 없으면 null. */
     int[] xButton() {
+        // 화면 높이를 꽉 채우는 창은 X가 위로 반쯤 잘려 있어 글자 틀로는 못 찾는다. 빨간 바탕과 X의 흰 다리만 본다.
+        { int[] l = color(584, 31), r = color(616, 31), a = color(591, 20), b = color(611, 20), o = color(556, 31); if (l[0] > 130 && l[1] < 75 && l[2] < 75 && r[0] > 130 && r[1] < 75 && r[2] < 75 && o[0] < 110 && a[1] > l[1] + 35 && b[1] > r[1] + 25) return new int[]{601, 16}; }
         T t = ts.get("xb"); int k = t.w * t.h; int[] best = null; float top = 0;
         for (int y = 0; y <= H * 7 / 10; y++) for (int x = W / 2; x <= W - t.w; x++) {
             if (g[(y + t.h / 2) * W + x + t.w / 2] < 150) continue; // X의 가운데는 하얗다
@@ -109,7 +111,7 @@ final class Scene {
         if (orange() > .15 && near("x4")) { h.name = near("fast") ? "fast" : "fight"; return h; }
         // 위에 겹쳐 뜨는 창부터 본다.
         { Hit q = find("gain", 4, 110, 60); if (!q.name.isEmpty()) { h.name = "gain"; h.x = 573; h.y = Math.max(20, q.y - 94); return h; } } // 상자에서 나온 장비 창. 설명 길이에 따라 높이가 달라진다
-        for (String n : new String[]{"pless", "pbuy", "rift", "exam", "over", "lab", "brew", "full", "sellok", "bulk", "shop", "town", "again", "cont", "warn", "x2", "last", "deep1", "deepn", "life", "altar", "orbit", "trial", "win", "clear", "prep", "prep2", "map", "camp"}) {
+        for (String n : new String[]{"info", "pless", "pbuy", "rift", "exam", "over", "lab", "brew", "full", "sellok", "bulk", "shop", "town", "again", "cont", "warn", "x2", "last", "deep1", "deepn", "life", "altar", "orbit", "trial", "win", "clear", "prep", "prep2", "map", "camp"}) {
             if (n.equals("sellok")) { Hit w = find(n, 4, 6, 20); if (!w.name.isEmpty()) { h = w; break; } continue; } // 에픽 이상이 들어 있으면 경고 줄이 늘어 버튼이 내려간다
             if (!n.equals("win")) { if (near(n)) { h.name = n; break; } continue; }
             Hit w = find("win", 34, 5, 5); if (!w.name.isEmpty()) { h = w; break; } // 버튼이 셋이면 왼쪽에, 둘이면 조금 오른쪽에 있다
