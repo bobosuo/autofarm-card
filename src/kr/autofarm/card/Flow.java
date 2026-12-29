@@ -90,9 +90,9 @@ final class Flow {
                 if (is >= 0 ? is != want : opened != want) { if (wrong >= 4) return stop(a, "스테이지를 맞추지 못해 멈춤"); go(a, 601, 16, "다른 스테이지라 닫기"); break; }
                 if (!s.freeBeer(boss)) return unsure(now, 2700) ? say(a, "맥주 확인 중") : stop(a, "맥주가 무한이 아니라 출정하지 않고 멈춤"); unsure = 0; wrong = 0; cur = want; go(a, 250, 1160, Stages.NAMES[want] + (boss ? " 출정" : " 일반 출정")); break; }
             case "trial": { int c = o[TRIAL]; go(a, c == 0 ? 528 : c == 1 ? 190 : 359, 530, CHOICES[TRIAL][c]); break; }
-            case "deep1": if (o[DEEP] == 0) go(a, 228, 870, "심층 도전"); else go(a, 490, 870, "보상 받고 탈출"); break;
-            case "warn": go(a, 233, 691, "심층 진입"); break;
-            case "deepn": go(a, 226, 870, "다음 층 도전"); break;
+            case "deep1": if (o[DEEP] == 0) { if (!lit(s, 870, now)) return say(a, "심층 도전 버튼 기다리는 중"); go(a, 228, 870, "심층 도전"); } else go(a, 490, 870, "보상 받고 탈출"); break;
+            case "warn": if (!lit(s, 691, now)) return say(a, "심층 진입 버튼 기다리는 중"); go(a, 233, 691, "심층 진입"); break;
+            case "deepn": if (!lit(s, 870, now)) return say(a, "다음 층 도전 버튼 기다리는 중"); go(a, 226, 870, "다음 층 도전"); break;
             case "x2": go(a, 360, 828, "기본 보상으로 계속"); break;
             case "last": {
                 if (echo.length == 0) return stop(a, "잔향 교환을 직접 골라 주세요");
@@ -109,6 +109,7 @@ final class Flow {
             case "altar": { int c = o[ALTAR]; go(a, c == 0 || c == 2 ? 482 : 238, c == 0 || c == 3 ? 647 : 1000, CHOICES[ALTAR][c]); break; }
             case "orbit": { int c = o[ORBIT]; if (c == 0) go(a, 360, 1044, "거절"); else go(a, c == 1 ? 360 : c == 2 ? 480 : 235, c == 1 ? 948 : 600, CHOICES[ORBIT][c]); break; }
             case "info": go(a, 601, 16, "잘못 열린 캐릭터 정보 닫기"); break; // 창이 닫히는 사이에 한 번 더 누르면 뒤의 캐릭터 칸이 눌려 열린다
+            case "log": go(a, 682, 105, "펼쳐진 전투 기록 닫기"); break;
             case "resume": go(a, 360, 1235 - h.y, "되살아남 · 재개"); break; // 되돌리기 완료 창. 창은 가운데에 있어 제목과 버튼 높이의 합이 같다
             case "dead": {
                 if (pick > 0 && taps >= 5) { pick = 0; unsure = 0; } // 여러 번 눌러도 그대로면 다음 방법으로
@@ -183,6 +184,8 @@ final class Flow {
     /** 다시 눌러도 되는 때인지. 새로 뜬 창은 금방 누르고, 같은 창을 또 누를 때는 화면이 바뀔 시간을 준다. */
     private boolean ready(String n, long now) { return now - at >= (taps >= 5 ? 10000 : n.equals(tapped) ? 1700 : 500); }
     private boolean unsure(long now, long ms) { if (unsure++ == 0) unsureAt = now; return now - unsureAt < ms; }
+    /** 심층의 보라색 버튼이 켜져 있는지. 창이 뜨거나 사라지는 동안에는 어둡다. 그때 누르면 헛누름이 되거나 뒤에 있는 전투 기록이 눌려 펼쳐진다. 4초 넘게 어두우면 그냥 눌러 본다. */
+    private boolean lit(Scene s, int y, long now) { if (s.color(130, y)[2] >= 138) { unsure = 0; return true; } return !unsure(now, 4000); }
     private static void go(Act a, int x, int y, String why) { a.tap = true; a.x = x; a.y = y; a.why = why; }
     private static Act say(Act a, String w) { a.why = w; return a; }
     private static Act stop(Act a, String w) { a.stop = true; a.why = w; return a; }

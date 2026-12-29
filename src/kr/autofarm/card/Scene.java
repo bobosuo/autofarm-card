@@ -128,8 +128,11 @@ final class Scene {
         if (h.name.isEmpty()) for (String n : new String[]{"close", "no", "flee"}) {
             Hit s = find(n, 5, 200, 120); if (!s.name.isEmpty() && gray(s.x - 90, s.y) && gray(s.x + 90, s.y)) { h = s; break; }
         }
+        if (h.name.isEmpty() && log()) h.name = "log";
         return h;
     }
+    /** 화면 위쪽을 덮는 전투 기록 창인지: 제목이 없어서 오른쪽 위의 빨간 X 자리로 알아본다. */
+    private boolean log() { for (int[] q : new int[][]{{700, 111}, {682, 125}}) { int[] c = color(q[0], q[1]); if (c[0] < 130 || c[1] > 75 || c[2] > 75) return false; } int[] b = xButton(); return b != null && Math.abs(b[0] - 682) < 5 && Math.abs(b[1] - 105) < 5; }
     /** 아래쪽에 창 너비만 한 회색 버튼이 있는지. 없으면 제목을 찾지 않아 카드 화면이 느려지지 않는다. */
     private boolean wide() { for (int y = 862; y <= 974; y += 6) if (gray(160, y) && gray(230, y) && gray(490, y) && gray(560, y)) return true; return false; }
     /** 특수 물약이 가득 찼는지: 칸 둘레가 두꺼운 주황색으로 바뀌어 깜박인다. 숫자는 읽지 않아 상한이 24가 아니어도 된다. */
