@@ -119,7 +119,7 @@ public class Core extends AccessibilityService {
     private void start(int runs, int picks) {
         long g = ++gen; running = true; waiting = false; shotFails = 0; idle = 0; once.removeCallbacks(retry); if (runs + picks == 0) { Store.prefs(this).edit().putLong("runAt", System.currentTimeMillis()).putInt("retries", 0).apply(); key = ""; progress = 0; picked.clear(); told = false; quiet(); } if (progress == 0) progress = SystemClock.uptimeMillis(); if (runs + picks == 0 || gain == 0) { gain = SystemClock.uptimeMillis(); gainKey = picks + "/" + runs; esc = 0; }
         Store.log(this, "시작 · " + Store.deckName() + " " + Store.names() + " · 무료 리롤 " + (Store.rerolls > 0 ? "항상" : "끔") + " · 골드 리롤 " + Store.GOLD[Store.gold] + " · 자동 " + (Store.auto ? java.util.Arrays.toString(Store.opt) : "끔") + (Store.collect ? " · 화면 수집" : " · 터치 " + (Store.touch ? "켬" : "끔")) + " · 잔향 " + Echo.text(Store.echo) + " · 스테이지 " + Stages.NAMES[Store.opt[Flow.STAGE]] + " · 화면 " + (Cap.on() ? "공유" : "접근성"));
-        work.post(() -> { if (g != gen) return; brain.reset(); brain.picks = picks; if (runs + picks > 0) { SharedPreferences o = Store.prefs(this); brain.goldUsed = o.getInt("onGold", 0); brain.banUsed = o.getInt("onBan", 0); brain.keyBanUsed = o.getInt("onKeyBan", 0); } flow.reset(); flow.runs = runsSeen = runs; if (runs + picks > 0) flow.deep = -1; if (runs + picks > 0) flow.cur = Store.prefs(this).getInt("onStage", -1); if (!Store.collect) beat(true); lost = 0; prevT = null; oddSaved = sizeSaid = false; moved = SystemClock.uptimeMillis(); col = new Collect(); loop(g); }); say("게임 화면 확인 중");
+        work.post(() -> { if (g != gen) return; brain.reset(); brain.picks = picks; if (runs + picks > 0) { SharedPreferences o = Store.prefs(this); brain.goldUsed = o.getInt("onGold", 0); brain.banUsed = o.getInt("onBan", 0); brain.keyBanUsed = o.getInt("onKeyBan", 0); } flow.reset(); flow.runs = runsSeen = runs; if (runs + picks > 0) flow.deep = -1; if (runs + picks > 0) flow.cur = Store.prefs(this).getInt("onStage", -1); if (!Store.collect) beat(true); lost = 0; prevT = null; guard.reset(); busy = 0; oddSaved = sizeSaid = false; moved = SystemClock.uptimeMillis(); col = new Collect(); loop(g); }); say("게임 화면 확인 중");
     }
     /** 연결이 끊겨 더 할 수 없다. 접근성을 껐다 켜면 하던 판부터 이어서 한다. */
     private void cut() {
@@ -138,7 +138,54 @@ public class Core extends AccessibilityService {
         Store.log(this, why); idle = 0; lost = 0; if (host != null && host.rotate()) return; if (!heal()) cut();
     }
 
+    // ---- 게임 다시 켜기 ----
+    private final Guard guard = new Guard(); private volatile long busy;
+    /** 게임이 꺼졌거나 굳었으면 다시 연다. 하던 판은 게임이 저장해 두어 이어진다. 다시 여는 동안 true. */
+    private boolean guard(String p, long now) {
+        if (Store.collect || !Store.auto || !Store.touch || Store.opt[Flow.REOPEN] != 0) return false;
+        boolean game = p.isEmpty() || p.equals(GAME) || now < trust, home = p.equals("android") || p.equals(launcher());
+        int r = guard.step(now, game, p, home, progress, gain); if (r == Guard.NONE) return false;
+        if (r == Guard.GIVE) { alert("게임을 다시 켜도 진행이 안 돼요", guard.why + ". 세 번 다시 켜 봤어요. 30분마다 더 해 볼게요. 화면을 확인해 주세요."); return false; }
+        note("게임을 다시 켰어요", guard.why + " · " + guard.tries + "번째"); busy = now + (r == Guard.RESTART ? 9000 : 4000); progress = now;
+        if (r == Guard.OPEN) { ui.post(this::openGame); return true; }
+        ui.post(() -> { performGlobalAction(GLOBAL_ACTION_RECENTS); ui.postDelayed(() -> { boolean ok = dismiss(); Store.log(this, ok ? "최근 앱에서 게임을 닫음" : "최근 앱에서 게임을 찾지 못해 열기만 함"); ui.postDelayed(this::openGame, 1800); }, 2200); });
+        return true;
+    }
+    private void openGame() {
+        try { Intent i = getPackageManager().getLaunchIntentForPackage(GAME); if (i != null) startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); else Store.log(this, "게임이 설치돼 있지 않음"); } catch (RuntimeException e) { Store.log(this, "게임 열기 실패 " + e); }
+    }
+    private String launcher() {
+        try { android.content.pm.ResolveInfo r = getPackageManager().resolveActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), android.content.pm.PackageManager.MATCH_DEFAULT_ONLY); if (r != null && r.activityInfo != null) return r.activityInfo.packageName; } catch (RuntimeException ignored) { } return "com.android.launcher3";
+    }
+    /** 최근 앱 화면에서 게임 카드의 "닫기"를 쓴다. 이름이 게임과 똑같은 카드만 닫는다. */
+    private boolean dismiss() {
+        try {
+            String name = String.valueOf(getPackageManager().getApplicationLabel(getPackageManager().getApplicationInfo(GAME, 0))); AccessibilityNodeInfo root = getRootInActiveWindow(); if (root == null || GAME.contentEquals(String.valueOf(root.getPackageName()))) return false;
+            java.util.ArrayDeque<AccessibilityNodeInfo> q = new java.util.ArrayDeque<>(); q.add(root); int n = 0;
+            while (!q.isEmpty() && n++ < 400) { AccessibilityNodeInfo x = q.poll();
+                if (x.getContentDescription() != null && name.contentEquals(x.getContentDescription())) for (AccessibilityNodeInfo.AccessibilityAction a : x.getActionList()) { String l = String.valueOf(a.getLabel()); if (l.equals("Close") || l.equals("닫기")) return x.performAction(a.getId()); }
+                for (int i = 0; i < x.getChildCount(); i++) { AccessibilityNodeInfo c = x.getChild(i); if (c != null) q.add(c); } }
+        } catch (Exception e) { Store.log(this, "게임 닫기 실패 " + e); } return false;
+    }
+    // ---- 화면 공유 확인 ----
+    private long offAt = -1; private boolean offTold;
+    /** 켜 둔 화면 공유가 꺼진 채 3분이 지나면 한 번 알린다. 앱에서 직접 끈 것은 알리지 않는다. */
+    private void shared(long now) {
+        if (Cap.on()) { offAt = -1; offTold = false; return; } if (offTold || Store.collect || !Store.prefs(this).getBoolean("cap", false)) return;
+        if (offAt < 0) offAt = now; else if (now - offAt > 180000) { offTold = true; note("화면 공유가 꺼졌어요", "파밍은 계속되지만 느려져요. 오토팜 카드 → 앱 관리 → 화면 공유 시작을 눌러 주세요."); }
+    }
+    private String going() { return Cap.on() || !Store.prefs(this).getBoolean("cap", false) ? "진행 중" : "공유 꺼짐"; }
+
     // ---- 알림 ----
+    /** 멈춘 것은 아니지만 알아 두면 좋은 일. 빨간 멈춤 알림과 따로 보낸다. */
+    private void note(String title, String text) {
+        Store.log(this, "안내: " + title + " · " + text); String hook = Store.prefs(this).getString("hook", ""); if (!hook.isEmpty()) Hook.later(hook, "🟡 **" + title + "**\n" + text, r -> { if (r != null) Store.log(this, "디스코드로 보내지 못함 · " + r); });
+        try {
+            NotificationManager m = getSystemService(NotificationManager.class); if (Build.VERSION.SDK_INT >= 26) m.createNotificationChannel(new NotificationChannel("note", "안내", NotificationManager.IMPORTANCE_DEFAULT));
+            Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, "note") : new Notification.Builder(this);
+            m.notify(4, b.setSmallIcon(R.drawable.ic).setContentTitle(title).setContentText(text).setStyle(new Notification.BigTextStyle().bigText(text)).setAutoCancel(true).setContentIntent(PendingIntent.getActivity(this, 0, new Intent(this, Main.class), PendingIntent.FLAG_IMMUTABLE)).build());
+        } catch (RuntimeException e) { Store.log(this, "안내 실패 " + e); }
+    }
     private void alert(String title, String text) {
         Store.log(this, "알림: " + title + " · " + text); String hook = Store.prefs(this).getString("hook", ""); if (!hook.isEmpty()) { Store.prefs(this).edit().putBoolean("sent", true).commit(); Hook.later(hook, "🔴 **" + title + "**\n" + text, r -> { if (r != null) Store.log(this, "디스코드로 보내지 못함 · " + r); }); }
         try {
@@ -203,7 +250,9 @@ public class Core extends AccessibilityService {
         if (!running || g != gen) return; long t = SystemClock.uptimeMillis(); if (t - beatAt > 15000 && !Store.collect) beat(true);
         if (t - progress > STUCK && !told && !Store.collect) { told = true; alert("5분째 진행이 없어요", "지금 상태: " + status + ". 화면을 확인해 주세요."); }
         else if (gain > 0 && t - gain > 900000 && !told && !Store.collect) { told = slow = true; alert("15분째 카드 선택도 판 끝도 없어요", "지금 상태: " + status + ". 화면을 확인해 주세요."); }
+        shared(t); if (t < busy) { say("게임을 다시 켜는 중"); next(g, 1000); return; }
         String p = front();
+        if (shotFails == 0 && linked() && guard(p, t)) { next(g, 1000); return; }
         doubt = false;
         if (!p.isEmpty() && !p.equals(GAME) && t > trust) {
             away++; if (away == 4) Store.log(this, "앞에 있는 앱 " + p + " · 연결 " + (linked() ? "살아 있음" : "끊김"));
@@ -322,7 +371,7 @@ public class Core extends AccessibilityService {
                     int[] b = Store.auto && Store.touch && Store.opt[Flow.ODD] == 0 && fit && now - moved > 30000 && now - oddAt > 15000 ? scene.grayButton() : null;
                     if (b != null) { oddAt = now; Store.log(this, "처음 보는 창 · 회색 버튼 누름 " + b[0] + "," + b[1]); tap(b[0] * f.w / 720, b[1] * f.h / 1280, f.w, f.h); }
                     say("모르는 화면 · 직접 눌러 주세요"); return; }
-                say("진행 중 · 카드 " + brain.picks + "장" + (flow.runs > 0 ? " · " + flow.runs + "판" : ""));
+                say(going() + " · 카드 " + brain.picks + "장" + (flow.runs > 0 ? " · " + flow.runs + "판" : ""));
             }
         } catch (RuntimeException e) { Store.log(this, "판독 오류 " + android.util.Log.getStackTraceString(e)); say("판독 오류 · 기록을 보내주세요"); }
     }

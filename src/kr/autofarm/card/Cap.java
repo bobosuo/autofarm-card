@@ -39,7 +39,7 @@ public class Cap extends Service {
             ir = ImageReader.newInstance(W, H, PixelFormat.RGBA_8888, 3);
             ir.setOnImageAvailableListener(r -> take(r), h);
             vd = mp.createVirtualDisplay("card", W, H, m.densityDpi, DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, ir.getSurface(), null, h);
-            live = this; Store.log(this, "화면 공유 시작 " + W + "x" + H);
+            live = this; Store.prefs(this).edit().putBoolean("cap", true).apply(); Store.log(this, "화면 공유 시작 " + W + "x" + H);
         } catch (RuntimeException e) { Store.log(this, "화면 공유 실패 " + e); release(); stopSelf(); }
         return START_NOT_STICKY;
     }

@@ -6,7 +6,7 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
-    <queries><package android:name="com.kgameboys.abgmk" /></queries>
+    <queries><package android:name="com.kgameboys.abgmk" /><intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.HOME" /></intent></queries>
     <application android:label="오토팜 카드" android:icon="@drawable/ic" android:allowBackup="false" android:theme="@android:style/Theme.Material.NoActionBar">
         <activity android:name=".Main" android:exported="true" android:launchMode="singleTask" android:screenOrientation="portrait"
             android:configChanges="orientation|screenSize|keyboardHidden" android:windowSoftInputMode="adjustPan">

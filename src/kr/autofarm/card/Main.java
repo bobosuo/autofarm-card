@@ -41,7 +41,7 @@ public class Main extends Activity {
         LinearLayout sell = fold(head, 2); sell.addView(text("고른 등급과 티어의 장비를 판매처에서 한꺼번에 팔아요. 판 장비는 되돌릴 수 없어요.", 12, DIM, false));
         for (int i = 0; i < ob.length; i++) { if (i == Flow.STAGE) continue; int k = i; ob[i] = button(v -> { if (k == Flow.ECHO) echo(); else option(k); });
             if (i >= Flow.FREE && i <= Flow.DEAD) { dead.addView(ob[i]); continue; }
-            if (i < Flow.SELL || i > Flow.GRADE + 5) { (i == Flow.REPEAT || i == Flow.DEEP || i == Flow.ECHO || i == Flow.FAST || i == Flow.ODD || i == Flow.POTION || i == Flow.SPECIAL ? f : ev).addView(ob[i]); continue; }
+            if (i < Flow.SELL || i > Flow.GRADE + 5) { (i == Flow.REPEAT || i == Flow.DEEP || i == Flow.ECHO || i == Flow.FAST || i == Flow.ODD || i == Flow.POTION || i == Flow.SPECIAL || i == Flow.REOPEN ? f : ev).addView(ob[i]); continue; }
             if (i < Flow.GRADE) { sell.addView(ob[i]); continue; }
             if (i == Flow.GRADE || i == Flow.GRADE + 3) { gr = new LinearLayout(this); sell.addView(gr); }
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1); p.setMargins((i - Flow.GRADE) % 3 == 0 ? 0 : px(6), px(6), 0, 0); ob[i].setTextSize(13); gr.addView(ob[i], p); }
@@ -57,7 +57,7 @@ public class Main extends Activity {
         unk = button(v -> unknown()); f.addView(unk);
         up = button(v -> Up.check(this, m -> { if (!isDestroyed()) up.setText(m); })); f.addView(up); up.setText("업데이트 확인 · 지금 " + Up.name(this));
         TextView ex = button(v -> export()); ex.setText("기록과 화면 사진을 다운로드 폴더에 저장"); f.addView(ex);
-        cap = button(v -> { if (Cap.on()) { stopService(new Intent(this, Cap.class)); h.postDelayed(this::sync, 300); } else share(); }); f.addView(cap);
+        cap = button(v -> { if (Cap.on()) { Store.prefs(this).edit().putBoolean("cap", false).apply(); stopService(new Intent(this, Cap.class)); h.postDelayed(this::sync, 300); } else share(); }); f.addView(cap);
         blind = button(v -> { Store.blind = !Store.blind; Store.save(this); sync(); }); f.addView(blind);
         f.addView(text("아래는 점검할 때만 써요.", 12, DIM, false));
         mix = button(v -> { Store.shuffle = !Store.shuffle; Store.save(this); if (Store.shuffle) Store.refill(this); sort(); sync(); }); f.addView(mix);

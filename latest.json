@@ -1,7 +1,7 @@
 {
- "code": 44,
- "name": "0.19.0",
- "file": "AutoFarmCard_v0.19.0.apk",
- "sha256": "b5fe63c75b3cce572b607ffa02ee44a84bf699373ec61036b05ec0eb6119b239",
- "notes": "판 기록으로 카드 학습(덱에 없는 카드만, 끄기 가능), 제단 버튼 두 번 누르던 것 수정"
+ "code": 45,
+ "name": "0.20.0",
+ "file": "AutoFarmCard_v0.20.0.apk",
+ "sha256": "4742be419acf4a4392a0284f98daea291810bddf4ea6248d11eaab39de3b46d1",
+ "notes": "게임이 꺼지거나 굳으면 다시 켜기, 화면 공유가 꺼지면 알림"
 }
