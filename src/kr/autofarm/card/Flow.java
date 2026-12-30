@@ -105,8 +105,8 @@ final class Flow {
                 if (!counted) { counted = true; runs++; a.shot = true; deep = 0; }
                 if (o[REPEAT] == 1 || o[REPEAT] == 2 && runs >= 3) { Act z = stop(a, runs + "판 완료 · 멈춤"); z.shot = true; return z; }
                 if (cur != o[STAGE]) go(a, h.x > 212 ? 485 : 531, 1194, Stages.NAMES[o[STAGE]] + "로 가려고 로비로"); else go(a, h.x, 1194, "다시 플레이"); break;
-            case "life": { int c = o[LIFE]; go(a, c % 2 == 0 ? 238 : 482, c < 2 ? 660 : 1018, CHOICES[LIFE][c]); break; }
-            case "altar": { int c = o[ALTAR]; go(a, c == 0 || c == 2 ? 482 : 238, c == 0 || c == 3 ? 647 : 1000, CHOICES[ALTAR][c]); break; }
+            case "life": { int c = o[LIFE]; if (!lit(s, c % 2 == 0 ? 150 : 394, c < 2 ? 660 : 1000, 1, now)) return say(a, CHOICES[LIFE][c] + " 버튼 기다리는 중"); go(a, c % 2 == 0 ? 238 : 482, c < 2 ? 660 : 1018, CHOICES[LIFE][c]); break; }
+            case "altar": { int c = o[ALTAR]; if (!lit(s, c == 0 || c == 2 ? 394 : 150, c == 0 || c == 3 ? 660 : 1000, 1, now)) return say(a, CHOICES[ALTAR][c] + " 버튼 기다리는 중"); go(a, c == 0 || c == 2 ? 482 : 238, c == 0 || c == 3 ? 647 : 1000, CHOICES[ALTAR][c]); break; }
             case "orbit": { int c = o[ORBIT]; if (c == 0) go(a, 360, 1044, "거절"); else go(a, c == 1 ? 360 : c == 2 ? 480 : 235, c == 1 ? 948 : 600, CHOICES[ORBIT][c]); break; }
             case "info": go(a, 601, 16, "잘못 열린 캐릭터 정보 닫기"); break; // 창이 닫히는 사이에 한 번 더 누르면 뒤의 캐릭터 칸이 눌려 열린다
             case "log": go(a, 682, 105, "펼쳐진 전투 기록 닫기"); break;
@@ -185,7 +185,8 @@ final class Flow {
     private boolean ready(String n, long now) { return now - at >= (taps >= 5 ? 10000 : n.equals(tapped) ? 1700 : 500); }
     private boolean unsure(long now, long ms) { if (unsure++ == 0) unsureAt = now; return now - unsureAt < ms; }
     /** 심층의 보라색 버튼이 켜져 있는지. 창이 뜨거나 사라지는 동안에는 어둡다. 그때 누르면 헛누름이 되거나 뒤에 있는 전투 기록이 눌려 펼쳐진다. 4초 넘게 어두우면 그냥 눌러 본다. */
-    private boolean lit(Scene s, int y, long now) { if (s.color(130, y)[2] >= 138) { unsure = 0; return true; } return !unsure(now, 4000); }
+    private boolean lit(Scene s, int y, long now) { return lit(s, 130, y, 2, now); }
+    private boolean lit(Scene s, int x, int y, int rgb, long now) { if (s.color(x, y)[rgb] >= (rgb == 2 ? 138 : 132)) { unsure = 0; return true; } return !unsure(now, 4000); }
     private static void go(Act a, int x, int y, String why) { a.tap = true; a.x = x; a.y = y; a.why = why; }
     private static Act say(Act a, String w) { a.why = w; return a; }
     private static Act stop(Act a, String w) { a.stop = true; a.why = w; return a; }

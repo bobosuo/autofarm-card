@@ -1,7 +1,7 @@
 {
- "code": 43,
- "name": "0.18.3",
- "file": "AutoFarmCard_v0.18.3.apk",
- "sha256": "a8ea5c490366bd81688a016ab6c53d43d5edb87812e62c8543beabc1a7e8565c",
- "notes": "심층 버튼을 켜졌을 때만 눌러 전투 기록이 잘못 펼쳐지는 것 막기, 펼쳐진 전투 기록 바로 닫기"
+ "code": 44,
+ "name": "0.19.0",
+ "file": "AutoFarmCard_v0.19.0.apk",
+ "sha256": "b5fe63c75b3cce572b607ffa02ee44a84bf699373ec61036b05ec0eb6119b239",
+ "notes": "판 기록으로 카드 학습(덱에 없는 카드만, 끄기 가능), 제단 버튼 두 번 누르던 것 수정"
 }

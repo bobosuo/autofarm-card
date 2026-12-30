@@ -35,7 +35,7 @@ public class Core extends AccessibilityService {
         ui = new Handler(Looper.getMainLooper()); th = new HandlerThread("card"); th.start(); work = new Handler(th.getLooper());
         live = this; running = false; status = "멈춤"; overlay(); Store.log(this, "서비스 연결 · 안드로이드 " + Build.VERSION.SDK_INT + " " + Build.MODEL + (linked() ? "" : " · 연결 끊김"));
         if (Build.VERSION.SDK_INT >= 33) setCacheEnabled(false);
-        Store.watch(this); Store.exits(this); tally = new Tally(Store.digit); resume(was);
+        Store.watch(this); Store.exits(this); tally = new Tally(Store.digit); android.content.Context cx0 = getApplicationContext(); new Thread(() -> Store.study(cx0)).start(); resume(was);
     }
     /** 실행 중에 앱이 강제로 꺼졌다가 다시 연결되면 덱과 판 수를 그대로 두고 이어서 한다. */
     private void resume(boolean was) {
@@ -192,8 +192,8 @@ public class Core extends AccessibilityService {
         tally.read(f.px, f.w, f.h); boolean same = tally.gold == lastGold && tally.exp == lastExp; lastGold = tally.gold; lastExp = tally.exp;
         if (!(same && tally.all()) && now - winAt < 5000) return true;
         tallied = true; SharedPreferences p = Store.prefs(this); long at = System.currentTimeMillis(), from = p.getLong("runAt", 0); p.edit().putLong("runAt", at).apply();
-        Tally.Run r = new Tally.Run(); r.at = at; r.stage = flow.cur; r.deep = flow.deep; r.wall = flow.cur >= 0 && from > 0 && at - from < 7200000 && at > from ? (int) ((at - from) / 1000) : -1; r.sec = tally.sec; r.gold = tally.gold; r.exp = tally.exp; r.picks = brain.picks;
-        StringBuilder c = new StringBuilder(); for (int id : picked) c.append(c.length() > 0 ? ";" : "").append(id); r.cards = c.toString(); picked.clear(); Store.addRun(this, r);
+        Tally.Run r = new Tally.Run(); r.at = at; r.stage = flow.cur; r.deep = flow.deep; r.wall = flow.cur >= 0 && from > 0 && at - from < 7200000 && at > from ? (int) ((at - from) / 1000) : -1; r.sec = tally.sec; r.gold = tally.gold; r.exp = tally.exp; r.picks = brain.picks; r.learn = !Store.learn || Store.learnt.active == 0 ? -1 : Store.learning ? 1 : 0;
+        StringBuilder c = new StringBuilder(); for (int id : picked) c.append(c.length() > 0 ? ";" : "").append(id); r.cards = c.toString(); picked.clear(); Store.addRun(this, r); Store.nextRun(this); android.content.Context cx = getApplicationContext(); Thread st = new Thread(() -> Store.study(cx)); st.setPriority(Thread.MIN_PRIORITY); st.start();
         Store.log(this, "판 기록 · 걸린 시간 " + Tally.clock(r.wall) + " · 게임 시간 " + Tally.clock(r.sec) + " · EXP " + r.exp + " · 골드 " + r.gold); return false;
     }
     void halt(String why) { running = false; gen++; beat(false); Store.prefs(this).edit().putBoolean("wait", false).apply(); front(false); waiting = false; once.removeCallbacks(retry); say(why); paint(); if (why.equals("멈춤")) quiet(); else if (!why.startsWith("연결 끊김")) alert("매크로가 멈췄어요", why); }

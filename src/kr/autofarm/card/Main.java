@@ -15,7 +15,7 @@ import java.util.*;
 public class Main extends Activity {
     static final int BG = 0xFF0C151C, PANEL = 0xFF15232D, INK = 0xFFE6EEF2, DIM = 0xFF93A7B3, KEY = 0xFF5CE6CC;
     static final int[] GC = {0xFFB4B9C4, 0xFF6DB0DC, 0xFFC08BE6, 0xFFFBB737, 0xFF84F2EC};
-    private float d; private TextView acc, cap, state, logs; private final TextView[] bb = new TextView[3]; private TextView go, mix, gold, ban, up; private LinearLayout probe, gr; private final TextView[] fh = new TextView[7]; private final LinearLayout[] fb = new LinearLayout[7]; private TextView recs, bell, disc, unk; private final TextView[] gb = new TextView[6]; private TextView touch, blind, col, roll, help, auto; private final TextView[] ob = new TextView[Flow.NAMES.length]; private int gf = -1; private BaseAdapter ad;
+    private float d; private TextView acc, cap, state, logs; private final TextView[] bb = new TextView[3]; private TextView go, mix, gold, ban, learn, up; private LinearLayout probe, gr; private final TextView[] fh = new TextView[7]; private final LinearLayout[] fb = new LinearLayout[7]; private TextView recs, bell, disc, unk; private final TextView[] gb = new TextView[6]; private TextView touch, blind, col, roll, help, auto; private final TextView[] ob = new TextView[Flow.NAMES.length]; private int gf = -1; private BaseAdapter ad;
     private final List<Store.Card> list = new ArrayList<>(); private String q = ""; private final Handler h = new Handler(Looper.getMainLooper());
 
     @Override protected void onCreate(Bundle b) {
@@ -30,6 +30,7 @@ public class Main extends Activity {
         LinearLayout f = fold(head, 0); // 리롤과 밴
         roll = button(v -> { Store.rerolls = Store.rerolls > 0 ? 0 : 5; Store.save(this); sync(); }); f.addView(roll);
         ban = button(v -> { Store.ban = !Store.ban; Store.save(this); sync(); }); f.addView(ban);
+        learn = button(v -> { Store.learn = !Store.learn; if (!Store.learn) Store.learning = false; Store.save(this); sync(); }); f.addView(learn);
         gold = button(v -> { Store.gold = (Store.gold + 1) % Store.GOLD.length; Store.save(this); sync(); }); f.addView(gold);
         f.addView(text("덱과 비슷한 카드가 없을 때 무료 리롤, 밴, 골드 리롤 순서로 써요. 골드는 가격이 세 자리일 때만 써요.", 12, DIM, false));
 
@@ -64,7 +65,7 @@ public class Main extends Activity {
         col = button(v -> { Store.collect = !Store.collect; Store.save(this); sync(); }); f.addView(col);
         probe = new LinearLayout(this); EditText pe = new EditText(this); pe.setHint("시험 터치 x,y"); pe.setHintTextColor(DIM); pe.setTextColor(INK); pe.setTextSize(14); pe.setSingleLine(true); probe.addView(pe, new LinearLayout.LayoutParams(0, -2, 1));
         TextView pb = button(v -> { String s = pe.getText().toString(); ClipData cd = s.isEmpty() ? getSystemService(android.content.ClipboardManager.class).getPrimaryClip() : null; // 비워 두면 복사해 둔 좌표를 쓴다
-            if (cd != null && cd.getItemCount() > 0) s = String.valueOf(cd.getItemAt(0).getText()); if (Core.live != null) Core.live.probe(s); }); pb.setText("한 번 누르기"); probe.addView(pb, new LinearLayout.LayoutParams(0, -2, 1)); f.addView(probe);
+            if (cd != null && cd.getItemCount() > 0) s = String.valueOf(cd.getItemAt(0).getText()); if (s.trim().equals("learn")) { getSystemService(android.content.ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("learn", Store.learnDump(this))); return; } if (Core.live != null) Core.live.probe(s); }); pb.setText("한 번 누르기"); probe.addView(pb, new LinearLayout.LayoutParams(0, -2, 1)); f.addView(probe);
         logs = text("", 11, DIM, false); logs.setPadding(0, px(6), 0, 0); f.addView(logs);
 
         head.addView(title("내 덱")); LinearLayout r = new LinearLayout(this);
@@ -159,6 +160,7 @@ public class Main extends Activity {
         ob[Flow.ECHO].setText("잔향 교환: " + Echo.text(Store.echo));
         set(roll, Store.rerolls == 0 ? "무료 리롤: 안 함" : "무료 리롤: 항상 (키스톤 0g 포함)", Store.rerolls > 0);
         set(gold, Store.gold == 0 ? "골드 리롤: 안 함" : "골드 리롤: 한 판에 " + Store.GOLD[Store.gold] + "번까지", Store.gold > 0);
+        set(learn, Store.learn ? "카드 학습: 켜짐 (덱에 없는 카드만)" : "카드 학습: 꺼짐", Store.learn);
         set(ban, Store.ban ? "밴: 켜짐 (한 판에 일반 3번 · 키스톤 1번)" : "밴: 안 함", Store.ban);
         help.setText(Store.shuffle ? "지금은 판마다 임의 덱으로 돌아요. 내 덱을 쓰려면 위에서 덱을 고르세요." : "카드를 누르면 덱에 들어가요. ▲▼ 순서, ✕ 빼기, 길게 누르면 금지. 덱에 없는 카드는 비슷한 순서로 보여요.");
         bar(0, "리롤과 밴", (Store.rerolls > 0 ? "무료 · " : "") + (Store.ban ? "밴 · " : "") + (Store.gold > 0 ? "골드 " + Store.GOLD[Store.gold] + "번" : "골드 안 씀"));

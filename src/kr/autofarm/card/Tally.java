@@ -51,11 +51,11 @@ final class Tally {
     boolean all() { return gold >= 0 && exp >= 0; }
 
     // ---- 판 기록 ----
-    static final class Run { long at; int stage = -1, deep = -1, wall = -1, sec = -1, gold = -1, exp = -1, picks; String cards = "";
-        String line() { return at + "," + stage + "," + deep + "," + wall + "," + sec + "," + gold + "," + exp + "," + picks + "," + cards; } }
+    static final class Run { long at; int stage = -1, deep = -1, wall = -1, sec = -1, gold = -1, exp = -1, picks, learn = -1; /** 배운 점수를 1 썼음, 0 일부러 안 씀, -1 모름 */ String cards = "";
+        String line() { return at + "," + stage + "," + deep + "," + wall + "," + sec + "," + gold + "," + exp + "," + picks + "," + cards + "," + learn; } }
     static List<Run> parse(String s) {
         List<Run> l = new ArrayList<>(); for (String x : s.split("\n")) { String[] p = x.trim().split(",", -1); if (p.length < 9) continue;
-            try { Run r = new Run(); r.at = Long.parseLong(p[0]); r.stage = Integer.parseInt(p[1]); r.deep = Integer.parseInt(p[2]); r.wall = Integer.parseInt(p[3]); r.sec = Integer.parseInt(p[4]); r.gold = Integer.parseInt(p[5]); r.exp = Integer.parseInt(p[6]); r.picks = Integer.parseInt(p[7]); r.cards = p[8]; l.add(r); } catch (NumberFormatException ignored) { } }
+            try { Run r = new Run(); r.at = Long.parseLong(p[0]); r.stage = Integer.parseInt(p[1]); r.deep = Integer.parseInt(p[2]); r.wall = Integer.parseInt(p[3]); r.sec = Integer.parseInt(p[4]); r.gold = Integer.parseInt(p[5]); r.exp = Integer.parseInt(p[6]); r.picks = Integer.parseInt(p[7]); r.cards = p[8]; if (p.length > 9) r.learn = Integer.parseInt(p[9]); l.add(r); } catch (NumberFormatException ignored) { } }
         return l;
     }
     static String man(double v) { return v < 0 ? "?" : v < 10000 ? String.valueOf(Math.round(v)) : v < 1e6 ? String.format(Locale.US, "%.1f만", v / 1e4) : v < 1e8 ? Math.round(v / 1e4) + "만" : String.format(Locale.US, "%.1f억", v / 1e8); }
