@@ -168,23 +168,17 @@ public class Core extends AccessibilityService {
         } catch (Exception e) { Store.log(this, "게임 닫기 실패 " + e); } return false;
     }
     // ---- 화면 공유 확인 ----
-    static volatile boolean noShare; private long oneAt; // noShare: 스스로 켜 봤는데 안 됐음
+    private long oneAt;
     /** 이름 모를 창에서 45초 동안 진행이 없는데 밝은 카드가 한 장만 있으면 그 카드를 누른다. */
     private boolean single(Frame f, String sn, long now, boolean fit) {
         if (!fit || !sn.isEmpty() || !Store.auto || !Store.touch || now - progress < 45000 || now - oneAt < 5000) return false; int y = Reader.loneY(f.px, f.w, f.h); if (y < 0) return false;
         oneAt = now; Store.log(this, "막힌 화면에서 한 장뿐인 카드를 누름 360," + y); Store.shot(this, f.px, f.w, f.h, "odd", 60, 90); tap(360 * f.w / 720, y * f.h / 1280, f.w, f.h); return true;
     }
-    private long offAt = -1; private boolean offTold, offTried;
-    /** 켜 두었던 화면 공유가 꺼지면 앱을 잠깐 앞에 띄워 다시 켜 달라고 안드로이드에 청한다. 허용 창이 떠서 못 켜면 게임으로 돌아오고, 다시 시도하지 않는다. */
-    private void reshare(long now) {
-        offTried = true; busy = now + 14000; Store.log(this, "화면 공유를 다시 켜는 중");
-        ui.post(() -> { try { startActivity(new Intent(this, Main.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("share", true)); } catch (RuntimeException e) { Store.log(this, "앱 열기 실패 " + e); } });
-        ui.postDelayed(() -> { if (!running) return; if (!Cap.on()) { noShare = true; Store.log(this, "화면 공유를 스스로 켜지 못함"); performGlobalAction(GLOBAL_ACTION_BACK); } ui.postDelayed(this::openGame, 700); }, Build.VERSION.SDK_INT >= 34 ? 7000 : 9000);
-    }
+    private long offAt = -1; private boolean offTold;
     /** 켜 둔 화면 공유가 꺼진 채 3분이 지나면 한 번 알린다. 앱에서 직접 끈 것은 알리지 않는다. */
     private void shared(long now) {
-        if (Cap.on()) { offAt = -1; offTold = offTried = false; return; } if (offTold || Store.collect || !Store.prefs(this).getBoolean("cap", false)) return;
-        if (offAt < 0) offAt = now; else if (now - offAt > 15000 && !offTried && !noShare && linked()) reshare(now); else if (now - offAt > 180000) { offTold = true; note("화면 공유가 꺼졌어요", "파밍은 계속되지만 느려져요. 오토팜 카드 → 앱 관리 → 화면 공유 시작을 눌러 주세요."); }
+        if (Cap.on()) { offAt = -1; offTold = false; return; } if (offTold || Store.collect || !Store.prefs(this).getBoolean("cap", false)) return;
+        if (offAt < 0) offAt = now; else if (now - offAt > 180000) { offTold = true; note("화면 공유가 꺼졌어요", "파밍은 계속되지만 느려져요. 오토팜 카드 → 앱 관리 → 화면 공유 시작을 눌러 주세요."); }
     }
     private String going() { return Cap.on() || !Store.prefs(this).getBoolean("cap", false) ? "진행 중" : "공유 꺼짐"; }
 

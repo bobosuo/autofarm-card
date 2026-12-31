@@ -102,7 +102,6 @@ public class Main extends Activity {
         lv.setAdapter(ad); lv.setOnItemClickListener((p, v, i, id) -> { if (id > 0 && id < 227) { if (Store.mark[(int) id] == 2) Store.mark[(int) id] = 0; else if (!Store.deck().contains((int) id)) Store.deck().add((int) id); done(); } });
         lv.setOnItemLongClickListener((p, v, i, id) -> { if (id <= 0 || id >= 227) return false; Store.mark[(int) id] = Store.mark[(int) id] == 2 ? 0 : 2; Store.deck().remove((Integer) (int) id); done(); return true; });
         lv.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS); lv.setFitsSystemWindows(true); setContentView(lv); sort(); sync();
-        asked(getIntent());
         long v = Up.code(this); if (Store.prefs(this).getLong("tidied", 0) != v) new Thread(() -> { try { int n = Store.tidy(getApplicationContext()); Store.prefs(this).edit().putLong("tidied", v).apply(); if (n > 0) { Store.log(getApplicationContext(), "이제 아는 창의 사진 " + n + "장 정리"); h.post(() -> { if (!isDestroyed()) sync(); }); } } catch (RuntimeException x) { Store.log(getApplicationContext(), "사진 정리 실패 " + x); } }).start();
     }
     /** 접어 두는 설정 묶음. 제목 줄에 지금 설정을 짧게 보여 준다. */
@@ -184,9 +183,6 @@ public class Main extends Activity {
     private void done() { Store.save(this); sort(); sync(); }
     private TextView arrow(String s) { TextView t = text(s, 15, INK, true); t.setGravity(Gravity.CENTER); t.setMinWidth(px(44)); t.setMinHeight(px(44)); return t; }
     private long pin; // 점검용 글을 띄워 두는 때까지
-    /** 매크로가 화면 공유를 다시 켜 달라고 이 화면을 연 경우 */
-    private void asked(Intent i) { if (i != null && i.getBooleanExtra("share", false)) { i.removeExtra("share"); if (!Cap.on()) share(); } }
-    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); asked(i); }
     private void share() {
         try { startActivityForResult(getSystemService(MediaProjectionManager.class).createScreenCaptureIntent(), 7); } catch (RuntimeException e) { Toast.makeText(this, "화면 공유를 열 수 없어요: " + e.getMessage(), Toast.LENGTH_LONG).show(); }
     }

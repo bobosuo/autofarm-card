@@ -1,7 +1,7 @@
 {
- "code": 46,
- "name": "0.21.0",
- "file": "AutoFarmCard_v0.21.0.apk",
- "sha256": "bd583dd49b0d20075c71b4cfd3381d30a33bfc035d90d8bf1e36a5735ec7f32a",
- "notes": "마지막 카드 한 장 화면에서 멈추던 것 수정, 화면 공유가 꺼지면 스스로 다시 켜기"
+ "code": 47,
+ "name": "0.21.1",
+ "file": "AutoFarmCard_v0.21.1.apk",
+ "sha256": "f0da7e7de158b51690709111b394928b046c1c62a78bdd2c4f314aacc7c0d553",
+ "notes": "마지막 카드 한 장 화면에서 멈추던 것 수정"
 }
