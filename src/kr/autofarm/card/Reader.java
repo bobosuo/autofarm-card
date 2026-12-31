@@ -271,7 +271,10 @@ public final class Reader {
     }
 
     /** 가운데 카드의 네 테두리가 모두 같은 등급 색인지 본다. 이름을 못 읽어도, 배경이 움직여도 알 수 있다. 9:16 화면 기준. */
-    static boolean lone(int[] px, int W, int H) {
+    static boolean lone(int[] px, int W, int H) { return lone(px, W, H, 0); }
+    /** 카드 한 장이 조금 위나 아래에 떠 있으면 누를 높이, 없으면 -1. 오래 막혔을 때만 쓴다. */
+    static int loneY(int[] px, int W, int H) { for (int d = 0; d <= 64; d += 8) { if (lone(px, W, H, -d)) return 585 - d; if (d > 0 && d <= 32 && lone(px, W, H, d)) return 585 + d; } return -1; }
+    private static boolean lone(int[] px, int W, int H, int up) {
         if (Math.abs(H * 9 - W * 16) >= W / 10) return false;
         for (int t = 1; t < 5; t++) { // 회색(일반)은 버튼과 헷갈려서 뺀다
             int ok = 0;
@@ -279,7 +282,7 @@ public final class Reader {
                 double top = 0; for (int d = -8; d <= 8; d += 2) {
                     int n = 0, m = 0;
                     for (int k = -70; k <= 70; k += 4) {
-                        int x = side < 2 ? (side == 0 ? 275 : 447) + d : 361 + k, y = side < 2 ? 560 + k : (side == 2 ? 474 : 646) + d;
+                        int x = side < 2 ? (side == 0 ? 275 : 447) + d : 361 + k, y = up + (side < 2 ? 560 + k : (side == 2 ? 474 : 646) + d);
                         int c = px[Math.min(H - 1, y * H / 1280) * W + Math.min(W - 1, x * W / 720)]; n++;
                         if (Math.abs((c >> 16 & 255) - TINT[t][0]) + Math.abs((c >> 8 & 255) - TINT[t][1]) + Math.abs((c & 255) - TINT[t][2]) < 75) m++;
                     }

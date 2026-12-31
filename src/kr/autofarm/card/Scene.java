@@ -111,7 +111,7 @@ final class Scene {
         if (orange() > .15 && near("x4")) { h.name = near("fast") ? "fast" : "fight"; return h; }
         // 위에 겹쳐 뜨는 창부터 본다.
         { Hit q = find("gain", 4, 110, 60); if (!q.name.isEmpty()) { h.name = "gain"; h.x = 573; h.y = Math.max(20, q.y - 94); return h; } } // 상자에서 나온 장비 창. 설명 길이에 따라 높이가 달라진다
-        for (String n : new String[]{"info", "pless", "pbuy", "rift", "exam", "over", "lab", "brew", "full", "sellok", "bulk", "shop", "town", "again", "cont", "warn", "x2", "last", "deep1", "deepn", "life", "altar", "orbit", "trial", "win", "clear", "prep", "prep2", "map", "camp"}) {
+        for (String n : new String[]{"info", "final", "pless", "pbuy", "rift", "exam", "over", "lab", "brew", "full", "sellok", "bulk", "shop", "town", "again", "cont", "warn", "x2", "last", "deep1", "deepn", "life", "altar", "orbit", "trial", "win", "clear", "prep", "prep2", "map", "camp"}) {
             if (n.equals("sellok")) { Hit w = find(n, 4, 6, 20); if (!w.name.isEmpty()) { h = w; break; } continue; } // 에픽 이상이 들어 있으면 경고 줄이 늘어 버튼이 내려간다
             if (!n.equals("win")) { if (near(n)) { h.name = n; break; } continue; }
             Hit w = find("win", 34, 5, 5); if (!w.name.isEmpty()) { h = w; break; } // 버튼이 셋이면 왼쪽에, 둘이면 조금 오른쪽에 있다

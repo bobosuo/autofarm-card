@@ -109,6 +109,7 @@ final class Flow {
             case "altar": { int c = o[ALTAR]; if (!lit(s, c == 0 || c == 2 ? 394 : 150, c == 0 || c == 3 ? 660 : 1000, 1, now)) return say(a, CHOICES[ALTAR][c] + " 버튼 기다리는 중"); go(a, c == 0 || c == 2 ? 482 : 238, c == 0 || c == 3 ? 647 : 1000, CHOICES[ALTAR][c]); break; }
             case "orbit": { int c = o[ORBIT]; if (c == 0) go(a, 360, 1044, "거절"); else go(a, c == 1 ? 360 : c == 2 ? 480 : 235, c == 1 ? 948 : 600, CHOICES[ORBIT][c]); break; }
             case "info": go(a, 601, 16, "잘못 열린 캐릭터 정보 닫기"); break; // 창이 닫히는 사이에 한 번 더 누르면 뒤의 캐릭터 칸이 눌려 열린다
+            case "final": go(a, 360, 545, "마지막 카드 한 장 고르기"); break; // 다 고른 뒤 한 장이 조금 위로 올라와 크게 뜬다
             case "log": go(a, 682, 105, "펼쳐진 전투 기록 닫기"); break;
             case "resume": go(a, 360, 1235 - h.y, "되살아남 · 재개"); break; // 되돌리기 완료 창. 창은 가운데에 있어 제목과 버튼 높이의 합이 같다
             case "dead": {

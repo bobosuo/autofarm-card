@@ -1,7 +1,7 @@
 {
- "code": 45,
- "name": "0.20.0",
- "file": "AutoFarmCard_v0.20.0.apk",
- "sha256": "4742be419acf4a4392a0284f98daea291810bddf4ea6248d11eaab39de3b46d1",
- "notes": "게임이 꺼지거나 굳으면 다시 켜기, 화면 공유가 꺼지면 알림"
+ "code": 46,
+ "name": "0.21.0",
+ "file": "AutoFarmCard_v0.21.0.apk",
+ "sha256": "bd583dd49b0d20075c71b4cfd3381d30a33bfc035d90d8bf1e36a5735ec7f32a",
+ "notes": "마지막 카드 한 장 화면에서 멈추던 것 수정, 화면 공유가 꺼지면 스스로 다시 켜기"
 }

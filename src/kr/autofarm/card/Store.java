@@ -101,7 +101,11 @@ final class Store {
     }
     /** 새 판을 시작할 때 이번 판에 배운 점수를 쓸지 정한다. 넷 중 한 판은 비교하려고 쓰지 않는다. */
     static void nextRun(Context c) { learning = learn && learnt.active > 0 && Math.random() < .75; }
-    static String learnDump(Context c) { StringBuilder b = new StringBuilder("LEARN on=" + learn + " now=" + learning + "\n" + learnt.dump() + "RUNS\n"); for (Tally.Run r : runs(c)) b.append(r.line()).append('\n'); return b.length() > 400000 ? b.substring(0, 20000) + "\n...\n" + b.substring(b.length() - 380000) : b.toString(); }
+    static String learnDump(Context c) { StringBuilder b = new StringBuilder("LEARN on=" + learn + " now=" + learning + "\n" + learnt.dump() + "RUNS\n"); for (Tally.Run r : runs(c)) b.append(r.line()).append('\n'); return b.length() > 90000 ? b.substring(0, 9000) + "\n...\n" + b.substring(b.length() - 81000) : b.toString(); }
+    /** 점검용: "12-31 09:1"처럼 적은 때로 시작하는 기록만 모은다. */
+    static synchronized String part(Context c, String when) {
+        StringBuilder b = new StringBuilder(); for (String n : new String[]{"log_old.txt", "log.txt"}) { File f = new File(dir(c), n); if (!f.exists()) continue; try (BufferedReader r = new BufferedReader(new InputStreamReader(new FileInputStream(f), "UTF-8"))) { String l; while ((l = r.readLine()) != null && b.length() < 90000) if (l.startsWith(when) && !l.contains(" 카드 배율 ")) b.append(l).append('\n'); } catch (IOException ignored) { } } return b.length() == 0 ? "기록 없음" : b.toString();
+    }
 
     static File dir(Context c) { File f = new File(c.getFilesDir(), "log"); f.mkdirs(); return f; }
     static String stamp() { return new SimpleDateFormat("MMdd_HHmmss", Locale.US).format(new Date()); }

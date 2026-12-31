@@ -65,7 +65,7 @@ public class Main extends Activity {
         col = button(v -> { Store.collect = !Store.collect; Store.save(this); sync(); }); f.addView(col);
         probe = new LinearLayout(this); EditText pe = new EditText(this); pe.setHint("시험 터치 x,y"); pe.setHintTextColor(DIM); pe.setTextColor(INK); pe.setTextSize(14); pe.setSingleLine(true); probe.addView(pe, new LinearLayout.LayoutParams(0, -2, 1));
         TextView pb = button(v -> { String s = pe.getText().toString(); ClipData cd = s.isEmpty() ? getSystemService(android.content.ClipboardManager.class).getPrimaryClip() : null; // 비워 두면 복사해 둔 좌표를 쓴다
-            if (cd != null && cd.getItemCount() > 0) s = String.valueOf(cd.getItemAt(0).getText()); if (s.trim().equals("learn")) { getSystemService(android.content.ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("learn", Store.learnDump(this))); return; } if (Core.live != null) Core.live.probe(s); }); pb.setText("한 번 누르기"); probe.addView(pb, new LinearLayout.LayoutParams(0, -2, 1)); f.addView(probe);
+            if (cd != null && cd.getItemCount() > 0) s = String.valueOf(cd.getItemAt(0).getText()); if (s.trim().equals("learn") || s.trim().startsWith("log ")) { logs.setText(s.trim().equals("learn") ? Store.learnDump(this) : Store.part(this, s.trim().substring(4))); pin = SystemClock.uptimeMillis() + 60000; return; } if (Core.live != null) Core.live.probe(s); }); pb.setText("한 번 누르기"); probe.addView(pb, new LinearLayout.LayoutParams(0, -2, 1)); f.addView(probe);
         logs = text("", 11, DIM, false); logs.setPadding(0, px(6), 0, 0); f.addView(logs);
 
         head.addView(title("내 덱")); LinearLayout r = new LinearLayout(this);
@@ -102,6 +102,7 @@ public class Main extends Activity {
         lv.setAdapter(ad); lv.setOnItemClickListener((p, v, i, id) -> { if (id > 0 && id < 227) { if (Store.mark[(int) id] == 2) Store.mark[(int) id] = 0; else if (!Store.deck().contains((int) id)) Store.deck().add((int) id); done(); } });
         lv.setOnItemLongClickListener((p, v, i, id) -> { if (id <= 0 || id >= 227) return false; Store.mark[(int) id] = Store.mark[(int) id] == 2 ? 0 : 2; Store.deck().remove((Integer) (int) id); done(); return true; });
         lv.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS); lv.setFitsSystemWindows(true); setContentView(lv); sort(); sync();
+        asked(getIntent());
         long v = Up.code(this); if (Store.prefs(this).getLong("tidied", 0) != v) new Thread(() -> { try { int n = Store.tidy(getApplicationContext()); Store.prefs(this).edit().putLong("tidied", v).apply(); if (n > 0) { Store.log(getApplicationContext(), "이제 아는 창의 사진 " + n + "장 정리"); h.post(() -> { if (!isDestroyed()) sync(); }); } } catch (RuntimeException x) { Store.log(getApplicationContext(), "사진 정리 실패 " + x); } }).start();
     }
     /** 접어 두는 설정 묶음. 제목 줄에 지금 설정을 짧게 보여 준다. */
@@ -172,7 +173,7 @@ public class Main extends Activity {
         set(touch, Store.touch ? "실제 터치: 켜짐" : "실제 터치: 꺼짐 (고를 카드만 알려 줌)", Store.touch);
         set(blind, Store.blind ? "이름을 못 읽으면: 높은 등급 선택" : "이름을 못 읽으면: 누르지 않고 기다림", Store.blind);
         set(col, Store.collect ? "화면 수집: 켜짐 (터치 안 함)" : "화면 수집: 꺼짐", Store.collect);
-        logs.setText(Store.tail(this, 25));
+        if (SystemClock.uptimeMillis() > pin) logs.setText(Store.tail(this, 25));
     }
     private void sort() {
         list.clear(); for (Store.Card c : Store.CARDS) if (c != null && (gf < 0 || c.grade == gf) && (q.isEmpty() || c.name.contains(q) || c.tag.contains(q) || c.info.effect.contains(q))) list.add(c);
@@ -182,6 +183,10 @@ public class Main extends Activity {
     private void move(int at, int by) { List<Integer> l = Store.deck(); int to = at + by; if (at < 0 || to < 0 || at >= l.size() || to >= l.size()) return; int a = l.get(at); l.set(at, l.get(to)); l.set(to, a); done(); }
     private void done() { Store.save(this); sort(); sync(); }
     private TextView arrow(String s) { TextView t = text(s, 15, INK, true); t.setGravity(Gravity.CENTER); t.setMinWidth(px(44)); t.setMinHeight(px(44)); return t; }
+    private long pin; // 점검용 글을 띄워 두는 때까지
+    /** 매크로가 화면 공유를 다시 켜 달라고 이 화면을 연 경우 */
+    private void asked(Intent i) { if (i != null && i.getBooleanExtra("share", false)) { i.removeExtra("share"); if (!Cap.on()) share(); } }
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); asked(i); }
     private void share() {
         try { startActivityForResult(getSystemService(MediaProjectionManager.class).createScreenCaptureIntent(), 7); } catch (RuntimeException e) { Toast.makeText(this, "화면 공유를 열 수 없어요: " + e.getMessage(), Toast.LENGTH_LONG).show(); }
     }
