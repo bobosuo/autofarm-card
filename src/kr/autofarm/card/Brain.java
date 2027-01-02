@@ -120,6 +120,7 @@ public final class Brain {
                     exhausted = now; a.type = Act.TAP; a.id = 0; a.x = q.x; a.y = q.y + (int) (12 * r.unit); a.why = "남은 카드 선택 · 이름 미확인"; return a;
                 }
             }
+            if (now - exhausted > 1500 && hidden(a, s, ok, anyIcon, blind, r.unit, now)) return a;
             a.why = "다음 화면 대기";
             if (now - exhausted > 5000) {
                 done.clear(); exhausted = -1;
@@ -136,6 +137,7 @@ public final class Brain {
         }
         long ref = Math.max(since, stepAt); if (ref != refAt) { refAt = ref; looks = 0; } looks++;
         if (unread > 0 && unsure(now, 1)) { a.why = "나머지 카드 확인 중"; return a; }
+        if (colored == 0 && hidden(a, s, ok, anyIcon, blind, r.unit, now)) return a;
         Reader.Slot b = null; float bv = 0; boolean plus = n == 2;
         for (Reader.Slot q : can) {
             float v = sc.of(q.id, plus);
@@ -179,6 +181,12 @@ public final class Brain {
         if (banId == 0) { banKey = q.grade == 4; if (banKey) keyBanUsed++; else banUsed++; }
         a.type = Act.BAN; a.id = banId = q.id; a.x = q.ix; a.y = q.iy; a.fresh = banMiss == 0; a.why = banKey ? "키스톤 밴 " + keyBanUsed + "/" + KEYBANS : "밴 " + banUsed + "/" + BANS;
         known.remove(q.id); tapId = tapN = 0; tapAt = now; exhausted = -1; icons = announced = false; return a;
+    }
+    private long rawAt = -9999;
+    /** 밴 표시가 없는데 한 장만 이름이 안 읽히면, 그 카드만 위로 떠서 고르기를 기다리는 것이다. 이미 고른 나머지는 눌러도 반응이 없다. */
+    private boolean hidden(Act a, Reader.Slot[] s, List<Reader.Slot> ok, boolean anyIcon, boolean blind, double u, long now) {
+        if (anyIcon || !blind || s.length != 3 || ok.size() != 2 || now - rawAt < 4000) return false; Reader.Slot q = null; for (Reader.Slot t : s) if (!ok.contains(t)) q = t;
+        rawAt = stepAt = now; a.type = Act.TAP; a.id = 0; a.x = q.x; a.y = level(ok) + (int) (12 * u); a.why = "떠 있는 카드 선택 · 이름 미확인"; return true;
     }
     private long refAt = -2; private int looks;
     /** 안 읽힌 카드를 더 기다릴지. 시간이 다 됐거나, 화면을 여덟 번 넘게 봤는데도 그대로면 그만 기다린다. */

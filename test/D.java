@@ -1,0 +1,7 @@
+package kr.autofarm.card; import java.io.*; import java.nio.file.*; import java.util.*;
+/** 떠 있는 카드 한 장만 남았을 때: 양옆은 이미 골라서 눌러도 반응이 없고, 가운데를 눌러야 넘어간다 */
+public class D { public static void main(String[] z) throws Exception { int[] bad={0}; int[] g=new int[256]; for(String l:Files.readAllLines(Paths.get("assets/cards.txt"))){ String[] p=l.split("\\|"); g[Integer.parseInt(p[0])]=Integer.parseInt(p[1]); }
+  Brain.Scorer sc=new Brain.Scorer(){ public float of(int id,boolean plus){return id;} }; File[] fs=new File("/home/claude/shots/fuse/").listFiles(); if(fs.length==0)bad[0]++; 
+  Arrays.stream(fs).parallel().forEach(x->{ try { int[] p=F.img(x.getPath()); Reader rd=new Reader(Files.readAllBytes(Paths.get("assets/atlas.bin")),g); StringBuilder b=new StringBuilder(x.getName().replaceAll(".*blob-","")+"\n"); Reader.Result[] rs=new Reader.Result[4]; for(int i=0;i<4;i++) rs[i]=rd.read(p,720,1280); for(Reader.Slot q:rs[3].slots) b.append("   "+q.id+" 등급"+q.grade+" 밴"+q.icon+" "+q.x+","+q.y+" "+q.score+"/"+q.gap);
+   Brain br=new Brain(); int t=0,n=0,i=0; boolean hit=false; for(;t<60000&&!hit;t+=250){ Brain.Act a=br.step(rs[Math.min(i++,3)],1000+t,sc,true); if(a.type==Brain.Act.TAP){ n++; b.append("\n   "+t+"ms "+a.x+","+a.y+" "+a.why); hit=Math.abs(a.x-360)<60&&a.y>470&&a.y<630; } } boolean ok=hit&&t<10000; synchronized(bad){ if(!ok)bad[0]++; System.out.println(b+"\n"+(ok?"ok   ":"FAIL ")+"가운데 누름 "+t+"ms, 누른 수 "+n); } } catch(Exception e){ throw new RuntimeException(e); } });
+  System.out.println("실패 "+bad[0]); } }

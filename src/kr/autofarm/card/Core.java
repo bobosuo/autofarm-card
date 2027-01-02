@@ -224,7 +224,8 @@ public class Core extends AccessibilityService {
     /** 누른 뒤에도 화면이 그대로인 횟수를 센다. 잔향 교환은 같은 자리를 여러 번 누르는 것이 정상이라 뺀다. */
     private void pressed(int x, int y, boolean card, String scene) {
         if (!Store.touch || scene.equals("last")) return; boolean same = Math.abs(x - ax) < 6 && Math.abs(y - ay) < 6; ax = x; ay = y; if (!card && !same) idle = 0;
-        if (++idle >= (card ? 9 : 6)) relink("눌러도 화면이 그대로임 " + idle + "번 · " + status);
+        if (++idle < (card ? 9 : 6)) return; String why = "눌러도 화면이 그대로임 " + idle + "번 · " + status; idle = 0; long g = gen;
+        work.postDelayed(() -> { if (running && g == gen) relink(why); }, 700); // 바로 바꾸면 방금 누른 것까지 취소된다
     }
 
     // ---- 모르고 거절한 창 모으기 ----

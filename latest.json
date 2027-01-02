@@ -1,7 +1,7 @@
 {
- "code": 47,
- "name": "0.21.1",
- "file": "AutoFarmCard_v0.21.1.apk",
- "sha256": "f0da7e7de158b51690709111b394928b046c1c62a78bdd2c4f314aacc7c0d553",
- "notes": "마지막 카드 한 장 화면에서 멈추던 것 수정"
+ "code": 48,
+ "name": "0.21.2",
+ "file": "AutoFarmCard_v0.21.2.apk",
+ "sha256": "52e7a7e1f6ea63f0882a8350141edbb2c930f48ed55b9015fd1829a847d8c02f",
+ "notes": "위로 떠 있는 카드를 못 골라 멈추던 것 수정"
 }
