@@ -40,7 +40,7 @@ public class Main extends Activity {
         LinearLayout dead = fold(head, 6); dead.addView(text("둘 다 켜면 처음 죽었을 때는 광고 없이 되돌리고, 또 죽으면 골드를 줘요. 골드는 한 번에 가진 골드의 절반이 들고, 한 판에 " + Flow.REVIVES + "번까지만 써요.", 12, DIM, false)); // 죽었을 때
         LinearLayout sell = fold(head, 2); sell.addView(text("고른 등급과 티어의 장비를 판매처에서 한꺼번에 팔아요. 판 장비는 되돌릴 수 없어요.", 12, DIM, false));
         for (int i = 0; i < ob.length; i++) { if (i == Flow.STAGE) continue; int k = i; ob[i] = button(v -> { if (k == Flow.ECHO) echo(); else option(k); });
-            if (i >= Flow.FREE && i <= Flow.DEAD) { dead.addView(ob[i]); continue; }
+            if (i >= Flow.FREE && i <= Flow.DEAD) { dead.addView(ob[i]); continue; } if (i == Flow.STAR) { sell.addView(ob[i]); continue; }
             if (i < Flow.SELL || i > Flow.GRADE + 5) { (i == Flow.REPEAT || i == Flow.DEEP || i == Flow.ECHO || i == Flow.FAST || i == Flow.ODD || i == Flow.POTION || i == Flow.SPECIAL || i == Flow.REOPEN ? f : ev).addView(ob[i]); continue; }
             if (i < Flow.GRADE) { sell.addView(ob[i]); continue; }
             if (i == Flow.GRADE || i == Flow.GRADE + 3) { gr = new LinearLayout(this); sell.addView(gr); }
@@ -167,7 +167,7 @@ public class Main extends Activity {
         boolean df = Store.opt[Flow.FREE] == 1, dg = Store.opt[Flow.GOLD] == 1; bar(6, "죽었을 때", !Store.auto ? "꺼짐" : df && dg ? "광고 없이 → 골드" : df ? "광고 없이 되돌리기" : dg ? "골드로 되살리기" : Flow.CHOICES[Flow.DEAD][Store.opt[Flow.DEAD]]);
         bar(5, "만나는 창", Store.auto ? "운명의 제단: " + Flow.CHOICES[Flow.FATE][Store.opt[Flow.FATE]].split(" \\(")[0] : "꺼짐"); bar(1, "자동 진행", Store.auto ? Flow.CHOICES[Flow.REPEAT][Store.opt[Flow.REPEAT]] : "꺼짐");
         StringBuilder sg = new StringBuilder(); for (int i = 0; i < 6; i++) if (Store.opt[Flow.GRADE + i] == 1) sg.append(sg.length() > 0 ? "·" : "").append(Flow.NAMES[Flow.GRADE + i]);
-        bar(2, "장비 판매", Store.auto && Store.opt[Flow.SELL] == 1 ? (sg.length() == 0 ? "등급 안 고름" : sg + " " + Flow.CHOICES[Flow.TIER][Store.opt[Flow.TIER]]) : "안 함"); bar(3, "앱 관리", Up.name(this)); List<Tally.Run> rl = Store.runs(this); bar(4, "판 기록", Tally.today(rl, System.currentTimeMillis())); if (fb[4].getVisibility() == View.VISIBLE) recs.setText(Tally.report(rl));
+        bar(2, "장비 판매", Store.auto && Store.opt[Flow.SELL] == 1 ? (sg.length() == 0 ? "등급 안 고름" : sg + (Store.opt[Flow.STAR] == 1 ? "·★ " : " ") + Flow.CHOICES[Flow.TIER][Store.opt[Flow.TIER]]) : "안 함"); bar(3, "앱 관리", Up.name(this)); List<Tally.Run> rl = Store.runs(this); bar(4, "판 기록", Tally.today(rl, System.currentTimeMillis())); if (fb[4].getVisibility() == View.VISIBLE) recs.setText(Tally.report(rl));
         boolean bo = getSystemService(android.app.NotificationManager.class).areNotificationsEnabled(); set(bell, bo ? "멈춤 알림: 켜짐" : "멈춤 알림: 꺼짐 (누르면 켜기)", bo); boolean dk = !Store.prefs(this).getString("hook", "").isEmpty(); set(disc, dk ? "디스코드 알림: 연결됨" : "디스코드 알림: 꺼짐 (누르면 연결)", dk); int un = Store.unknown(this).length; set(unk, "모르고 거절한 창: " + (un == 0 ? "없음" : un + "장 (누르면 보기)"), un > 0);
         set(touch, Store.touch ? "실제 터치: 켜짐" : "실제 터치: 꺼짐 (고를 카드만 알려 줌)", Store.touch);
         set(blind, Store.blind ? "이름을 못 읽으면: 높은 등급 선택" : "이름을 못 읽으면: 누르지 않고 기다림", Store.blind);

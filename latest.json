@@ -1,7 +1,7 @@
 {
- "code": 48,
- "name": "0.21.2",
- "file": "AutoFarmCard_v0.21.2.apk",
- "sha256": "52e7a7e1f6ea63f0882a8350141edbb2c930f48ed55b9015fd1829a847d8c02f",
- "notes": "위로 떠 있는 카드를 못 골라 멈추던 것 수정"
+ "code": 49,
+ "name": "0.22.0",
+ "file": "AutoFarmCard_v0.22.0.apk",
+ "sha256": "047c548a94b883faa7bd2af018409612450851c16f64b53d7ed98dce535ecf19",
+ "notes": "★ 표시 장비 판매 설정 추가 (기본은 팔지 않기)"
 }
